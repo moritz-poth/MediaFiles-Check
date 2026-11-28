@@ -607,6 +607,7 @@ fn begin_work(app: &AppWindow) -> Option<WorkGuard> {
     }
     app.set_work_busy(true);
     app.set_work_eta(-1);
+    app.set_work_cancelling(false);
     Some(WorkGuard(app.as_weak()))
 }
 

@@ -1490,3 +1490,6 @@ msgstr "Dossiers pleins"
 
 msgid "Each action first shows a preview. No media files are moved before you confirm. Set aside means the media files go into a folder of their own on the same drive."
 msgstr "Chaque action montre d’abord un aperçu. Aucun fichier média n’est déplacé avant votre confirmation. Mettre de côté signifie que les fichiers média vont dans un dossier à part sur le même disque."
+
+msgid "Cancelling…"
+msgstr "Annulation…"

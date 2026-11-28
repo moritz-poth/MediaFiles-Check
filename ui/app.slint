@@ -958,6 +958,8 @@ export global Projects {
 // Pause/Fortsetzen und Abbrechen eines laufenden Scans, rechts unter der Fortschrittszeile
 component ScanButtons inherits HorizontalLayout {
     in property <bool> paused;
+    // Abbrechen geklickt, der Lauf hört beim nächsten Halt auf: sofort sichtbar, nichts mehr klickbar
+    in property <bool> cancelling;
     callback pause(bool);
     callback cancel();
     spacing: 8px;
@@ -965,11 +967,13 @@ component ScanButtons inherits HorizontalLayout {
     CheckButton {
         text: root.paused ? @tr("Resume") : @tr("Pause");
         small: true;
+        enabled: !root.cancelling;
         clicked => { root.pause(!root.paused); }
     }
     CheckButton {
-        text: @tr("Cancel");
+        text: root.cancelling ? @tr("Cancelling…") : @tr("Cancel");
         small: true;
+        enabled: !root.cancelling;
         clicked => { root.cancel(); }
     }
 }
@@ -1793,6 +1797,7 @@ export global Inventory {
     in property <int> work-eta: -1;
     // Pause/Abbrechen des laufenden Scans (ScanButtons)
     in-out property <bool> paused;
+    in-out property <bool> cancelling;
     callback pause(bool);
     callback cancel();
     in-out property <string> error;  // shown as a Note at the bottom of the window, × clears it
@@ -2101,8 +2106,9 @@ component ScanPane inherits VerticalLayout {
         WorkLine { text: Inventory.work-text; eta: Inventory.work-eta; paused: Inventory.paused; }
         ScanButtons {
             paused: Inventory.paused;
+            cancelling: Inventory.cancelling;
             pause(on) => { Inventory.paused = on; Inventory.pause(on); }
-            cancel => { Inventory.cancel(); }
+            cancel => { Inventory.cancelling = true; Inventory.cancel(); }
         }
         Para {
             text: @tr("The first scan reads the header of every media file; later scans only read new or changed files.");
@@ -2800,6 +2806,7 @@ export component AppWindow inherits CheckWindow {
     // nur Scans lassen sich pausieren/abbrechen (nicht Rebalancing oder Beiseitelegen auf derselben Seite)
     in property <bool> work-can-pause;
     in-out property <bool> work-paused;
+    in-out property <bool> work-cancelling;
     callback work-pause(bool);
     callback work-cancel();
     // Ergebnis
@@ -2912,7 +2919,8 @@ export component AppWindow inherits CheckWindow {
     property <string> dots: root.dot-count == 1 ? ".  " : root.dot-count == 2 ? ".. " : root.dot-count == 3 ? "..." : "   ";
     Timer {
         interval: 400ms;
-        running: root.page == Page.working;
+        // stehen in der Pause still (user 2026-11-28)
+        running: root.page == Page.working && !root.work-paused;
         triggered => { root.dot-count = Math.mod(root.dot-count + 1, 4); }
     }
 
@@ -3205,8 +3213,9 @@ ScrollBox {
             WorkLine { text: root.work-text; eta: root.work-eta; paused: root.work-paused; }
             if root.work-can-pause: ScanButtons {
                 paused: root.work-paused;
+                cancelling: root.work-cancelling;
                 pause(on) => { root.work-paused = on; root.work-pause(on); }
-                cancel => { root.work-cancel(); }
+                cancel => { root.work-cancelling = true; root.work-cancel(); }
             }
         }
 

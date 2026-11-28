@@ -1490,3 +1490,6 @@ msgstr "Volle Ordner"
 
 msgid "Each action first shows a preview. No media files are moved before you confirm. Set aside means the media files go into a folder of their own on the same drive."
 msgstr "Jede Aktion zeigt zuerst eine Vorschau. Keine Mediendateien werden verschoben, bevor du es bestätigst. Beiseitelegen bedeutet, dass die Mediendateien in einen eigenen Ordner auf demselben Laufwerk gelegt werden."
+
+msgid "Cancelling…"
+msgstr "Wird abgebrochen…"

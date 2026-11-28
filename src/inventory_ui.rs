@@ -752,6 +752,9 @@ fn start_scan(app: &AppWindow, st: &mut InvState, drives: &[(PathBuf, bool)], pr
     g.set_work_eta(-1);
     g.set_step(1);
     g.set_paused(false);
+    g.set_cancelling(false);
+    // cancelled: back to the scan that was there before (not to "no scan")
+    let had_scan = !st.items.is_empty();
     st.gate = Arc::default();
     let (weak, gate, result) = (app.as_weak(), st.gate.clone(), st.result.clone());
     let checksums_label = app.get_txt_checksums().to_string();
@@ -823,7 +826,7 @@ fn start_scan(app: &AppWindow, st: &mut InvState, drives: &[(PathBuf, bool)], pr
         let refs = bins.as_ref().map(projects::references_of);
         if gate.is_cancelled() {
             log::write("  media scan cancelled");
-            let _ = slint::invoke_from_event_loop(move || weak.upgrade().into_iter().for_each(|w| w.global::<Inventory>().set_step(0)));
+            let _ = slint::invoke_from_event_loop(move || weak.upgrade().into_iter().for_each(|w| w.global::<Inventory>().set_step(if had_scan { 2 } else { 0 })));
             return;
         }
         inventory::classify(&mut items, refs.as_ref());

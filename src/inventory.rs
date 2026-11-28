@@ -193,6 +193,10 @@ pub fn scan(drives: &[PathBuf], cache: Option<&Path>, progress: &(dyn Fn(usize, 
             let Ok(rd) = fs::read_dir(&dir) else { continue };
             let mut present = std::collections::HashSet::new();
             for e in rd.flatten() {
+                // per file: a folder of thousands over a network or Mountpoint drive takes minutes (user 2026-11-28)
+                if gate.cancelled() {
+                    return vec![];
+                }
                 let name = e.file_name().to_string_lossy().into_owned();
                 if name.starts_with('.') || !name.to_lowercase().ends_with(".mxf") {
                     continue;

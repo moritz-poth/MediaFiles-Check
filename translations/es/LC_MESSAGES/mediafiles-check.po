@@ -1490,3 +1490,6 @@ msgstr "Carpetas llenas"
 
 msgid "Each action first shows a preview. No media files are moved before you confirm. Set aside means the media files go into a folder of their own on the same drive."
 msgstr "Cada acción muestra primero una vista previa. No se mueve ningún archivo de medios antes de que lo confirmes. Apartar significa que los archivos de medios van a una carpeta propia en la misma unidad."
+
+msgid "Cancelling…"
+msgstr "Cancelando…"
