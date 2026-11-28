@@ -535,6 +535,18 @@ pub fn check(roots: &[PathBuf], progress: &mut dyn FnMut(usize, usize, &str), ga
     out
 }
 
+/// Size for people, like the Finder (1 KB = 1000 bytes): "1.4 MB", "2.3 TB"; decimal comma outside English.
+pub fn size_text(bytes: u64, lang: &str) -> String {
+    let b = bytes as f64;
+    let s = match bytes {
+        n if n >= 1_000_000_000_000 => format!("{:.1} TB", b / 1e12),
+        n if n >= 1_000_000_000 => format!("{:.1} GB", b / 1e9),
+        n if n >= 1_000_000 => format!("{:.1} MB", b / 1e6),
+        n => format!("{} KB", n.div_ceil(1000)),
+    };
+    if lang == "en" { s } else { s.replace('.', ",") }
+}
+
 /// Picks the text for a language code (en, de, fr, es; anything else = English).
 pub fn pick<'a>(lang: &str, [en, de, fr, es]: [&'a str; 4]) -> &'a str {
     match lang {

@@ -103,7 +103,7 @@ pub fn collect_parts(local: &Manifest, to_system: &str, plan: &Plan, dests: &[Pa
     let part_of = if dests.len() == 1 {
         vec![0; plan.copies.len()]
     } else {
-        assign(plan, dests).map_err(|missing| io::Error::new(io::ErrorKind::StorageFull, format!("not enough space – {} MB more needed", missing >> 20)))?
+        assign(plan, dests).map_err(|missing| io::Error::new(io::ErrorKind::StorageFull, format!("not enough space – {} more needed", crate::size_text(missing, "en"))))?
     };
     collect_split(local, to_system, plan, dests, &part_of, lang, progress)
 }

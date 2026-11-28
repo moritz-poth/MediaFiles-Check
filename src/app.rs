@@ -9,7 +9,7 @@ use mediafiles_check::exchange::flow::{self as exflow, Choice, Compare, Incoming
 use mediafiles_check::exchange::{self as fy, Manifest, collect as fcollect, scan as fscan};
 use mediafiles_check::rebalance::{self, Plan, Rebalanced};
 use mediafiles_check::report::{self, Outcome, Report};
-use mediafiles_check::{FolderReport, load_json, save_json, Gate, UPDATE_APP, check, find_volumes, log, pick, selftest, update};
+use mediafiles_check::{FolderReport, load_json, save_json, Gate, UPDATE_APP, check, find_volumes, log, pick, selftest, size_text, update};
 use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 use std::cell::RefCell;
@@ -393,7 +393,7 @@ fn show_compare(app: &AppWindow, c: &Compare) {
     x.set_skip_mixdowns(c.skip_mixdowns);
     x.set_kinds_known(c.kinds_known());
     x.set_copy_files(files as i32);
-    x.set_copy_size(exflow::format_size(bytes, &lang).into());
+    x.set_copy_size(size_text(bytes, &lang).into());
     let tasks: Vec<String> = plan.tasks.iter().map(|t| t.describe(&lang)).collect();
     x.set_tasks(strings(&tasks, 400));
     x.set_has_compare(true);
@@ -412,7 +412,7 @@ fn collect_to(app: &AppWindow, compare: &Rc<RefCell<Option<Compare>>>, mut paren
             "Es fehlen noch {} Platz (auf jedem Laufwerk bleibt 1 GB frei). Einen weiteren Ort wählen? Die Lieferung wird dann in Teile aufgeteilt.",
             "Il manque encore {} de place (1 GB reste libre sur chaque disque). Choisir un autre emplacement ? La livraison sera alors divisée en parties.",
             "Faltan {} de espacio (en cada disco quedan libres 1 GB). ¿Elegir otro lugar? La entrega se dividirá en partes.",
-        ]).replace("{}", &exflow::format_size(missing, &lang));
+        ]).replace("{}", &size_text(missing, &lang));
         let compare = compare.clone();
         ask_card(app, &question, pick(&lang, ["Another place…", "Weiterer Ort…", "Autre emplacement…", "Otro lugar…"]), move |app| {
             let Some(more) = rfd::FileDialog::new().set_title(app.get_txt_choose_target()).pick_folder() else { return };
@@ -470,7 +470,7 @@ fn show_incoming(app: &AppWindow, i: &Incoming) {
     let x = app.global::<Exchange>();
     x.set_delivery_from(shorten(&i.delivery.from, TITLE_CHARS).into());
     x.set_delivery_files(files as i32);
-    x.set_delivery_size(exflow::format_size(bytes, &app.get_language()).into());
+    x.set_delivery_size(size_text(bytes, &app.get_language()).into());
     let drives: Vec<DeliveryDrive> = map_rows(app, &i.drives)
         .iter()
         .zip(&i.renders)
@@ -2260,16 +2260,6 @@ struct Dups {
 /// at most this many groups on the page (the report lists all; the rest are set aside with the automatic choice)
 const DUPS_SHOWN: usize = 300;
 
-/// "1.4 MB" in English, "1,4 MB" in the other languages (like `exchange::flow::format_size`).
-fn size_text(bytes: u64, lang: &str) -> String {
-    let s = match bytes {
-        b if b >= 1 << 30 => format!("{:.1} GB", b as f64 / (1u64 << 30) as f64),
-        b if b >= 1 << 20 => format!("{:.1} MB", b as f64 / (1u64 << 20) as f64),
-        b => format!("{} KB", b.div_ceil(1024)),
-    };
-    if lang == "en" { s } else { s.replace('.', ",") }
-}
-
 /// Folders renamed for Media Composer right now (their names on the drive): copies there are not touched.
 fn renamed_dirs(st: &Renames) -> Vec<PathBuf> {
     st.journal.as_ref().map(|j| j.entries.iter().map(|e| e.dir()).collect()).unwrap_or_default()
@@ -3922,9 +3912,10 @@ fn main() -> Result<(), slint::PlatformError> {
 mod tests {
     #[test]
     fn size_text_uses_the_decimal_comma_outside_english() {
-        assert_eq!(super::size_text(1_468_006, "en"), "1.4 MB");
-        assert_eq!(super::size_text(1_468_006, "de"), "1,4 MB");
-        assert_eq!(super::size_text(3 << 30, "fr"), "3,0 GB");
+        assert_eq!(super::size_text(1_468_006, "en"), "1.5 MB");
+        assert_eq!(super::size_text(1_468_006, "de"), "1,5 MB");
+        assert_eq!(super::size_text(3_000_000_000, "fr"), "3,0 GB");
+        assert_eq!(super::size_text(2_340_000_000_000, "de"), "2,3 TB");
         assert_eq!(super::size_text(2000, "es"), "2 KB");
     }
 

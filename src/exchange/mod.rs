@@ -116,7 +116,7 @@ pub fn check_space(path: &Path, needed: u64) -> io::Result<()> {
     let Some(free) = path.ancestors().find(|p| p.exists()).and_then(free_bytes) else { return Ok(()) };
     let reserve = reserve();
     if free < needed.saturating_add(reserve) {
-        return Err(io::Error::new(io::ErrorKind::StorageFull, format!("{}: not enough space – needs {} MB plus {} MB reserve, {} MB free", path.display(), needed >> 20, reserve >> 20, free >> 20)));
+        return Err(io::Error::new(io::ErrorKind::StorageFull, format!("{}: not enough space – needs {} plus {} reserve, {} free", path.display(), crate::size_text(needed, "en"), crate::size_text(reserve, "en"), crate::size_text(free, "en"))));
     }
     Ok(())
 }

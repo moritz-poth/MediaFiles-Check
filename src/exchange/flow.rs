@@ -188,12 +188,6 @@ pub fn progress_value(line: &str) -> f32 {
         .unwrap_or(0.0)
 }
 
-pub fn format_size(bytes: u64, lang: &str) -> String {
-    let (v, unit) = if bytes >= 1_000_000_000 { (bytes as f64 / 1e9, "GB") } else { (bytes as f64 / 1e6, "MB") };
-    let s = format!("{v:.1} {unit}");
-    if lang == "en" { s } else { s.replace('.', ",") }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -232,7 +226,5 @@ mod tests {
     fn progress_and_sizes() {
         assert_eq!(progress_value("[3/4] V/1/a.mxf"), 0.75);
         assert_eq!(progress_value("V/1"), 0.0);
-        assert_eq!(format_size(3_600_000_000, "de"), "3,6 GB");
-        assert_eq!(format_size(29_000_000, "en"), "29.0 MB");
     }
 }

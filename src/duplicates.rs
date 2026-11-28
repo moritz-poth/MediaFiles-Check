@@ -398,7 +398,7 @@ pub fn report_text(found: &Found, lang: &str) -> String {
         s += &format!("\n{}{}\n", g.name(), if g.by_id { "" } else { t([" (name + size + checksum)", " (Name + Größe + Prüfsumme)", " (nom + taille + somme de contrôle)", " (nombre + tamaño + suma de control)"]) });
         for (i, c) in g.copies.iter().enumerate() {
             let tag = if i == g.keep { t(["stays", "bleibt", "reste", "se queda"]) } else { t(["copy", "Kopie", "copie", "copia"]) };
-            s += &format!("  {tag}: {} ({} bytes{})\n", c.path.display(), c.size, if c.in_db { "" } else { t([", not in the database", ", nicht in der Datenbank", ", absent de la base", ", no está en la base de datos"]) });
+            s += &format!("  {tag}: {} ({}{})\n", c.path.display(), crate::size_text(c.size, lang), if c.in_db { "" } else { t([", not in the database", ", nicht in der Datenbank", ", absent de la base", ", no está en la base de datos"]) });
         }
     }
     for m in &found.mirrors {
