@@ -2780,8 +2780,8 @@ export component AppWindow inherits CheckWindow {
             { name: @tr("MXF databases"), status: !root.has-result ? "" : root.checked-folders == 0 ? @tr("no folders") : root.bad-folders == 0 ? @tr("all match") : @tr("{n} folder differs" | "{n} folders differ" % root.bad-folders), enabled: true },
             { name: @tr("New databases"), status: root.renamed.length == 0 ? "" : @tr("{n} folder renamed" | "{n} folders renamed" % root.renamed.length), enabled: true },
         ] : root.tab == 2 ? [
-            { name: @tr("Missing media"), status: Projects.step != 2 ? "" : @tr("{n} file" | "{n} files" % Projects.missing), enabled: Projects.step == 2 },
-            { name: @tr("Request"), status: Projects.step != 2 || Projects.request-count == 0 ? "" : @tr("{n} file" | "{n} files" % Projects.request-count), enabled: Projects.step == 2 && Projects.missing > 0 },
+            { name: @tr("Missing media"), status: Projects.step != 2 ? "" : @tr("{n} file" | "{n} files" % Projects.missing), enabled: true },
+            { name: @tr("Request"), status: Projects.step != 2 || Projects.request-count == 0 ? "" : @tr("{n} file" | "{n} files" % Projects.request-count), enabled: true },
         ] : root.tab == 6 ? [
             { name: @tr("Scan"), status: Inventory.step == 1 ? @tr("scanning…") : Inventory.step == 2 ? @tr("{n} file" | "{n} files" % Inventory.files) : @tr("{} of {} volumes on", Inventory.drive-count, Inventory.drives.length), enabled: true },
             { name: @tr("History"), status: Inventory.scans.length == 0 ? "" : @tr("{n} scan" | "{n} scans" % Inventory.scans.length), enabled: true },
