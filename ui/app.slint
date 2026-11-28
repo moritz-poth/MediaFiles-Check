@@ -2846,7 +2846,7 @@ export component AppWindow inherits CheckWindow {
             { name: @tr("Scan"), status: Inventory.step == 1 ? @tr("scanning…") : Inventory.step == 2 ? @tr("{n} file" | "{n} files" % Inventory.files) : @tr("{} of {} volumes on", Inventory.drive-count, Inventory.drives.length), enabled: true },
             { name: @tr("History"), status: Inventory.scans.length == 0 ? "" : @tr("{n} scan" | "{n} scans" % Inventory.scans.length), enabled: true },
         ] : [
-            { name: @tr("Overview"), status: Inventory.step == 1 ? @tr("reading…") : Inventory.step != 2 ? "" : @tr("{n} file" | "{n} files" % Inventory.files), enabled: Inventory.step == 2 },
+            { name: @tr("Overview"), status: Inventory.step == 1 ? @tr("reading…") : Inventory.step != 2 ? "" : @tr("{n} file" | "{n} files" % Inventory.files), enabled: true },
             { name: @tr("Actions"), status: "", enabled: Inventory.step == 2 },
             { name: @tr("History"), status: Inventory.runs.length == 0 ? "" : @tr("{n} run" | "{n} runs" % Inventory.runs.length), enabled: true },
         ];
