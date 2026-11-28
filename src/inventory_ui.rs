@@ -36,6 +36,8 @@ pub struct InvState {
     action: Option<Action>,
     plan: Vec<Step>,
     done: Option<media_moves::Run>,
+    /// rebalancing limit (Settings) for the table filter "Full folders"
+    limit: usize,
 }
 
 /// Folders never set aside from (one path per line), remembered across launches.
@@ -114,6 +116,16 @@ pub fn show_runs(app: &AppWindow) {
         .collect();
     app.global::<Inventory>().set_runs(ModelRc::new(VecModel::from(rows)));
     show_history(app);
+}
+
+/// The files of the current scan for Maintain MXFs › Find duplicates… (empty without a scan).
+pub fn dup_candidates(inv: &Inv) -> Vec<mediafiles_check::duplicates::Candidate> {
+    inv.borrow().items.iter().map(|i| mediafiles_check::duplicates::Candidate { path: i.path.clone(), size: i.size, id: i.file_id, in_db: i.in_db }).collect()
+}
+
+/// The drives of the current scan.
+pub fn scanned_roots(inv: &Inv) -> Vec<PathBuf> {
+    scanned_drives(&inv.borrow())
 }
 
 /// Removes a media run from its journal without undoing it (index -1 = all), see `forget_runs`.
@@ -561,13 +573,39 @@ fn extras(i: &Item) -> [String; 3] {
     [i.drive.clone(), i.info.as_ref().and_then(|x| x.codec.clone()).unwrap_or_default(), i.project.clone().unwrap_or_default()]
 }
 
-fn matches(i: &Item, filter: i32, extra: &[Option<String>; 3], search: &str) -> bool {
+/// What the table filters "Duplicates" and "Full folders" need: IDs on more than one file, folders ("drive/folder")
+/// with more MXF files than the rebalancing limit leaves room for.
+#[derive(Default)]
+struct Marks {
+    dups: HashSet<MobId>,
+    full: HashSet<String>,
+}
+
+fn marks(st: &InvState) -> Marks {
+    let (mut ids, mut folders): (HashMap<MobId, usize>, HashMap<String, usize>) = Default::default();
+    for i in &st.items {
+        if let Some(id) = i.file_id {
+            *ids.entry(id).or_default() += 1;
+        }
+        *folders.entry(folder_key(i)).or_default() += 1;
+    }
+    let per = mediafiles_check::rebalance::per_folder(if st.limit == 0 { 5000 } else { st.limit });
+    Marks { dups: ids.into_iter().filter(|e| e.1 > 1).map(|e| e.0).collect(), full: folders.into_iter().filter(|e| e.1 > per).map(|e| e.0).collect() }
+}
+
+fn folder_key(i: &Item) -> String {
+    format!("{}/{}", i.drive, i.folder)
+}
+
+fn matches(i: &Item, filter: i32, extra: &[Option<String>; 3], search: &str, m: &Marks) -> bool {
     let kind_ok = match filter {
         1 => i.kind == Kind::Media,
         2 => i.kind == Kind::Media && i.used == Some(false),
         3 => i.kind == Kind::Render,
         4 => i.kind == Kind::Render && i.used == Some(false),
         5 => i.kind == Kind::Unknown,
+        6 => i.file_id.is_some_and(|id| m.dups.contains(&id)),
+        7 => m.full.contains(&folder_key(i)),
         _ => true,
     };
     if !kind_ok || extra.iter().zip(extras(i)).any(|(f, v)| f.as_ref().is_some_and(|f| *f != v)) {
@@ -607,7 +645,8 @@ fn compare(a: &Item, b: &Item, column: i32) -> std::cmp::Ordering {
 /// Filter, search and sort anew and fill the table window.
 fn refresh_table(st: &mut InvState) {
     let search = st.search.trim().to_lowercase();
-    let mut shown: Vec<usize> = (0..st.items.len()).filter(|&i| matches(&st.items[i], st.filter, &st.extra, &search)).collect();
+    let m = marks(st);
+    let mut shown: Vec<usize> = (0..st.items.len()).filter(|&i| matches(&st.items[i], st.filter, &st.extra, &search, &m)).collect();
     let (col, down) = st.sort;
     shown.sort_by(|&x, &y| {
         let o = compare(&st.items[x], &st.items[y], col);
@@ -639,8 +678,8 @@ fn refresh_table(st: &mut InvState) {
         })
         .collect();
     w.set_fit_chars(ModelRc::new(VecModel::from(fit)));
-    let count = |f: i32| st.items.iter().filter(|i| matches(i, f, &st.extra, "")).count() as i32;
-    w.set_filter_counts(ModelRc::new(VecModel::from((0..6).map(count).collect::<Vec<_>>())));
+    let count = |f: i32| st.items.iter().filter(|i| matches(i, f, &st.extra, "", &m)).count() as i32;
+    w.set_filter_counts(ModelRc::new(VecModel::from((0..8).map(count).collect::<Vec<_>>())));
     // extra filters: every value present, sorted; the first entry means all
     let lang = st.lang.as_str();
     let all = [["All drives", "Alle Laufwerke", "Tous les disques", "Todas las unidades"], ["All codecs", "Alle Codecs", "Tous les codecs", "Todos los códecs"], ["All projects", "Alle Projekte", "Tous les projets", "Todos los proyectos"]];
@@ -857,6 +896,7 @@ fn start_scan(app: &AppWindow, st: &mut InvState, drives: &[(PathBuf, bool)], pr
 
 fn open_table(app: &AppWindow, inv: &Inv, settings: &Rc<RefCell<Settings>>) {
     inv.borrow_mut().lang = lang_of(app);
+    inv.borrow_mut().limit = settings.borrow().limit;
     let win = inv.borrow().win.clone();
     if win.borrow().is_none() {
         *win.borrow_mut() = MediaTableWindow::new().ok();

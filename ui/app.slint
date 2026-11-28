@@ -3152,25 +3152,26 @@ ScrollBox {
                 enabled: Inventory.step == 2 && (Inventory.counts[6] > 0 || Inventory.counts[2] + Inventory.counts[3] > 0);
                 clicked => { Inventory.prepare(0); }
             }
+            // Duplikate aus dem Scan (Dateien + IDs), Rebalancing liest die Laufwerke selbst (plant vom aktuellen Stand)
+            ActionRow {
+                text: @tr("Set aside duplicate media files");
+                button: @tr("Find duplicates…");
+                enabled: Inventory.step == 2 && !root.work-busy;
+                clicked => { root.find-dups(); }
+            }
             ActionRow {
                 text: @tr("Split MXF folders with more than {} files", Shared.limit);
                 button: @tr("Find folders…");
                 enabled: root.selected-count > 0 && !root.work-busy;
                 clicked => { root.find-full(); }
             }
-            ActionRow {
-                text: @tr("Set aside duplicate media files");
-                button: @tr("Find duplicates…");
-                enabled: root.selected-count > 0 && !root.work-busy;
-                clicked => { root.find-dups(); }
-            }
             }
             if Inventory.step != 2: Para {
-                text: @tr("The first four need a scan.");
+                text: @tr("To run every action, first scan the media files and the project.");
                 color: Theme.text;
             }
             Para {
-                text: @tr("Each action first shows a preview; nothing moves before you confirm it.") + " " + @tr("Set aside = into a folder of its own on the same drive.");
+                text: @tr("Each action first shows a preview. No media files are moved before you confirm. Set aside means the media files go into a folder of their own on the same drive.");
             }
             // Läufe, die mit Abbrechen liegen blieben: Hinweis volle Breite, Knopf darunter – passt in jeder Sprache
             if root.runs-open > 0: VerticalLayout {
@@ -5271,8 +5272,9 @@ export component MediaTableWindow inherits CheckWindow {
     min-width: 760px;
     min-height: 420px;
     in property <[MediaRow]> rows;
-    // Filter: 0 alle, 1 Medien, 2 Medien unbenutzt, 3 Renders, 4 Renders unbenutzt, 5 unbekannt (Zahlen dazu)
-    in property <[int]> filter-counts: [0, 0, 0, 0, 0, 0];
+    // Filter: 0 alle, 1 Medien, 2 Medien unbenutzt, 3 Renders, 4 Renders unbenutzt, 5 unbekannt, 6 Duplikate (gleiche ID),
+    // 7 volle Ordner (mehr MXF-Dateien als die Rebalancing-Grenze) (Zahlen dazu)
+    in property <[int]> filter-counts: [0, 0, 0, 0, 0, 0, 0, 0];
     in-out property <int> filter;
     in property <bool> with-projects;
     // weitere Filter: Einträge (der erste = alle) und Auswahl
@@ -5321,7 +5323,7 @@ export component MediaTableWindow inherits CheckWindow {
         spacing: 12px;
         HorizontalLayout {
             spacing: 6px;
-            for f[i] in [@tr("All"), @tr("Media"), @tr("Media not used"), @tr("Render files"), @tr("Render files not used"), @tr("Unknown")]: Rectangle {
+            for f[i] in [@tr("All"), @tr("Media"), @tr("Media not used"), @tr("Render files"), @tr("Render files not used"), @tr("Unknown"), @tr("Duplicates"), @tr("Full folders")]: Rectangle {
                 visible: (i != 2 && i != 4) || root.with-projects;
                 width: self.visible ? label.preferred-width + 20px : 0px;
                 height: 28px;

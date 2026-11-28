@@ -1475,8 +1475,8 @@ msgstr "Dividir las carpetas MXF con más de {} archivos"
 msgid "Set aside duplicate media files"
 msgstr "Apartar los archivos de medios duplicados"
 
-msgid "The first four need a scan."
-msgstr "Las cuatro primeras necesitan un análisis."
+msgid "To run every action, first scan the media files and the project."
+msgstr "Para poder ejecutar todas las acciones, primero analiza los archivos de medios y el proyecto."
 
 msgid "Move render files into folders of their own"
 msgstr "Mover los archivos de render a carpetas propias"
@@ -1484,5 +1484,9 @@ msgstr "Mover los archivos de render a carpetas propias"
 msgid "Find folders…"
 msgstr "Buscar carpetas…"
 
-msgid "Set aside = into a folder of its own on the same drive."
-msgstr "Apartar = a una carpeta propia en la misma unidad."
+
+msgid "Full folders"
+msgstr "Carpetas llenas"
+
+msgid "Each action first shows a preview. No media files are moved before you confirm. Set aside means the media files go into a folder of their own on the same drive."
+msgstr "Cada acción muestra primero una vista previa. No se mueve ningún archivo de medios antes de que lo confirmes. Apartar significa que los archivos de medios van a una carpeta propia en la misma unidad."

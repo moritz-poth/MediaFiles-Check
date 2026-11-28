@@ -120,7 +120,7 @@ Cada cambio del límite pregunta antes; la siguiente **Buscar carpetas…** vuel
 
 ## Duplicados
 
-Mantenimiento MXF › **Acciones** → **Buscar duplicados…** busca en las unidades activadas archivos de medios que están más de una vez, por su ID de Media Composer, así que también encuentra copias renombradas; los archivos sin ID, por nombre, tamaño y suma de comprobación. Los espacios de trabajo de Mountpoint se dejan fuera.
+Mantenimiento MXF › **Acciones** → **Buscar duplicados…** busca en el análisis actual archivos de medios que están más de una vez, por su ID de Media Composer, así que también encuentra copias renombradas; los archivos sin ID, por nombre, tamaño y suma de comprobación. Un volumen de Mountpoint solo se deja fuera si la carpeta que muestra también está analizada.
 
 El punto verde marca la copia que se queda (la que conoce la base de datos de su carpeta; si no, la más antigua); haz clic en otra copia para quedarte con ella. Las copias con el mismo ID pero distinto tamaño no se activan solas. **Apartar** mueve las demás copias a `MediaFiles Check Duplicates` en su unidad; una carpeta que se queda sin archivos de medios va con ellas. Después se reescriben las bases de datos como en el reequilibrado.
 
@@ -149,7 +149,7 @@ Conviene saber:
 ## Medios
 
 1. Mantenimiento MXF trabaja con el análisis actual de la pestaña **Analizar**. Sin él, ofrece **Ir a Analizar**.
-2. **Resumen** cuenta medios y archivos de render, en uso o no, y cuántos archivos usados por los proyectos no están en ninguna de las unidades leídas. **Mostrar tabla…** abre la tabla de medios: cada archivo con clip, tipo, códec, imagen, fps, duración, sonido, tamaño, proyecto y carpeta; filtrar, buscar, ordenar por columna, doble clic en el borde de una columna para ajustarla a su entrada más larga, seleccionar archivos, **Guardar lista…**.
+2. **Resumen** cuenta medios y archivos de render, en uso o no, y cuántos archivos usados por los proyectos no están en ninguna de las unidades leídas. **Mostrar tabla…** abre la tabla de medios: cada archivo con clip, tipo, códec, imagen, fps, duración, sonido, tamaño, proyecto y carpeta; filtrar (también **Duplicados**: el mismo ID de Media Composer más de una vez, **Carpetas llenas**: carpetas por encima del límite de reequilibrado), buscar, ordenar por columna, doble clic en el borde de una columna para ajustarla a su entrada más larga, seleccionar archivos, **Guardar lista…**.
 
 ![Resumen de medios](images/es/media.png)
 
@@ -159,7 +159,7 @@ Cómo se clasifica un archivo:
 - **Medio**: todo lo demás que escribió Media Composer u otro programa. Un archivo que nada distingue queda como **Desconocido** y nunca se mueve por una regla.
 - **Sin usar**: ningún clip, secuencia ni efecto de los proyectos activados lo usa. Los medios de otros proyectos en las mismas unidades también cuentan como sin usar; activa todos los proyectos que usan estas unidades.
 
-Mantenimiento MXF › **Acciones** (paso propio, Media Composer debe estar cerrado; cada una muestra primero una vista previa; las cuatro de abajo necesitan un análisis, el reequilibrado y los duplicados también están ahí y leen las unidades por sí mismos):
+Mantenimiento MXF › **Acciones** (paso propio, Media Composer debe estar cerrado; cada una muestra primero una vista previa; todas menos el reequilibrado necesitan un análisis; el reequilibrado lee las unidades por sí mismo):
 
 - **Archivos de render en sus propias carpetas**: los archivos de render van a carpetas como `Mac Studio-renderfiles-1` junto a su carpeta, como máximo tantos como permite el límite de reequilibrado.
 - **Intercambiar**: elige la unidad de importación y la de render. Los archivos de render de la unidad de importación van a la de render y los medios de la unidad de render a la de importación, cada uno a una carpeta con el mismo nombre. Cada archivo se copia y la copia se comprueba con una suma de control; después el original se borra o va a `MediaFiles Check Aside`: lo eliges cada vez.

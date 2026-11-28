@@ -120,7 +120,7 @@ Jede Änderung der Grenze fragt vorher nach; das nächste **Ordner suchen…** v
 
 ## Duplikate
 
-MXFs pflegen › **Aktionen** → **Duplikate suchen…** sucht auf den eingeschalteten Laufwerken nach Mediendateien, die es mehrfach gibt – über ihre Media-Composer-ID, also auch umbenannte Kopien; Dateien ohne ID über Name, Größe und Prüfsumme. Mountpoint-Arbeitsbereiche bleiben außen vor.
+MXFs pflegen › **Aktionen** → **Duplikate suchen…** sucht im aktuellen Scan nach Mediendateien, die es mehrfach gibt – über ihre Media-Composer-ID, also auch umbenannte Kopien; Dateien ohne ID über Name, Größe und Prüfsumme. Ein Mountpoint-Laufwerk bleibt nur außen vor, wenn der Ordner, den es zeigt, auch gescannt ist.
 
 Der grüne Punkt zeigt die Kopie, die bleibt (die, die die Datenbank ihres Ordners kennt, sonst die älteste) – ein Klick auf eine andere Kopie behält diese. Kopien mit gleicher ID, aber anderer Größe sind nicht von selbst eingeschaltet. **Zur Seite legen** verschiebt die anderen Kopien nach `MediaFiles Check Duplicates` auf ihrem Laufwerk; ein Ordner ohne Mediendateien geht mit. Danach werden die Datenbanken neu geschrieben wie beim Rebalancing.
 
@@ -149,7 +149,7 @@ Gut zu wissen:
 ## Medien
 
 1. MXFs pflegen arbeitet mit dem aktuellen Scan aus dem Reiter **Scannen**. Ohne Scan bietet es **Zu Scannen** an.
-2. **Übersicht** zählt Medien und Render-Dateien, benutzt oder nicht, und wie viele Dateien die Projekte benutzen, die auf keinem gelesenen Laufwerk liegen. **Tabelle öffnen…** zeigt die Medientabelle: jede Datei mit Clip, Art, Codec, Bild, fps, Dauer, Ton, Größe, Projekt und Ordner – filtern, suchen, nach einer Spalte sortieren, Doppelklick auf einen Spaltenrand passt die Spalte an ihren längsten Eintrag an, Dateien auswählen, **Liste sichern…**.
+2. **Übersicht** zählt Medien und Render-Dateien, benutzt oder nicht, und wie viele Dateien die Projekte benutzen, die auf keinem gelesenen Laufwerk liegen. **Tabelle öffnen…** zeigt die Medientabelle: jede Datei mit Clip, Art, Codec, Bild, fps, Dauer, Ton, Größe, Projekt und Ordner – filtern (auch **Duplikate**: dieselbe Media-Composer-ID mehrfach, **Volle Ordner**: Ordner über der Rebalancing-Grenze), suchen, nach einer Spalte sortieren, Doppelklick auf einen Spaltenrand passt die Spalte an ihren längsten Eintrag an, Dateien auswählen, **Liste sichern…**.
 
 ![Medienübersicht](images/de/media.png)
 
@@ -159,7 +159,7 @@ So wird eine Datei eingeordnet:
 - **Medium**: alles andere, was Media Composer oder ein anderes Programm geschrieben hat. Eine Datei, die nichts davon verrät, bleibt **Unbekannt** und wird nie nach einer Regel verschoben.
 - **Unbenutzt**: kein Clip, keine Sequenz und kein Effekt der eingeschalteten Projekte benutzt sie. Medien anderer Projekte auf denselben Laufwerken gelten auch als unbenutzt – schalte jedes Projekt ein, das diese Laufwerke nutzt.
 
-MXFs pflegen › **Aktionen** (eigener Schritt, Media Composer muss beendet sein; jede zeigt zuerst eine Vorschau; die vier unten brauchen einen Scan, Rebalancing und Duplikate stehen auch dort und lesen die Laufwerke selbst):
+MXFs pflegen › **Aktionen** (eigener Schritt, Media Composer muss beendet sein; jede zeigt zuerst eine Vorschau; alle außer Rebalancing brauchen einen Scan – Rebalancing liest die Laufwerke selbst):
 
 - **Render-Dateien in eigene Ordner**: Render-Dateien kommen in Ordner wie `Mac Studio-renderfiles-1` neben ihrem Ordner, höchstens so viele, wie die Rebalancing-Grenze erlaubt.
 - **Tauschen**: Import- und Render-Laufwerk wählen. Render-Dateien auf dem Import-Laufwerk kommen aufs Render-Laufwerk, Medien auf dem Render-Laufwerk aufs Import-Laufwerk, jeweils in einen Ordner mit demselben Namen. Jede Datei wird kopiert und die Kopie per Prüfsumme geprüft; danach wird das Original gelöscht oder nach `MediaFiles Check Aside` gelegt – das wählst du jedes Mal.

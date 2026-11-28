@@ -9,7 +9,7 @@
 //! Setting aside moves the extra copies into "<drive>/MediaFiles Check Duplicates/<time>/<folder>/" on the same drive
 //! (a rename, nothing is copied or deleted), recorded in a journal first so it can be undone. Afterwards the databases
 //! of the changed folders have to be rewritten (like rebalancing).
-use crate::{drive_of, key, mxf};
+use crate::{drive_of, key};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::{HashMap, HashSet};
@@ -73,19 +73,49 @@ fn auto_keep(copies: &[Copy]) -> usize {
     (0..copies.len()).min_by_key(|&i| (!copies[i].in_db, copies[i].created, copies[i].path.clone())).unwrap_or(0)
 }
 
-/// Mountpoint mounts a folder of another drive as a volume ("mountpoint@<id>", older "mirror@…"): its files are the
-/// same files as on the source drive and must not count as copies.
+/// Mountpoint mounts a folder of another drive as a volume ("mountpoint@<id>", older "mirror@<id>"). Returns
+/// None for any other volume, else the folder it shows (from Mountpoint's library.json; None inside when unknown).
 #[cfg(target_os = "macos")]
-pub fn is_mirror(path: &Path) -> bool {
+fn mirror_source(path: &Path) -> Option<Option<PathBuf>> {
     use std::os::unix::ffi::OsStrExt;
-    let Ok(c) = std::ffi::CString::new(path.as_os_str().as_bytes()) else { return false };
+    let c = std::ffi::CString::new(path.as_os_str().as_bytes()).ok()?;
     let mut s: libc::statfs = unsafe { std::mem::zeroed() };
     // SAFETY: valid NUL-terminated path and a zeroed statfs to fill
     if unsafe { libc::statfs(c.as_ptr(), &mut s) } != 0 {
-        return false;
+        return None;
     }
-    let from = unsafe { std::ffi::CStr::from_ptr(s.f_mntfromname.as_ptr()) }.to_string_lossy();
-    from.starts_with("mountpoint@") || from.starts_with("mirror@")
+    let from = unsafe { std::ffi::CStr::from_ptr(s.f_mntfromname.as_ptr()) }.to_string_lossy().into_owned();
+    let id = from.strip_prefix("mountpoint@").or_else(|| from.strip_prefix("mirror@"))?.to_string();
+    let lib = std::env::var_os("HOME").map(|h| PathBuf::from(h).join("Library/Application Support/Mountpoint/library.json"));
+    let json: Option<serde_json::Value> = lib.and_then(|l| fs::read(l).ok()).and_then(|b| serde_json::from_slice(&b).ok());
+    Some(json.and_then(|j| folder_of(&j, &id)))
+}
+
+#[cfg(not(target_os = "macos"))]
+fn mirror_source(_: &Path) -> Option<Option<PathBuf>> {
+    None
+}
+
+/// The "path" of the library entry whose "id" is `id`, wherever it sits in the JSON.
+fn folder_of(v: &serde_json::Value, id: &str) -> Option<PathBuf> {
+    match v {
+        serde_json::Value::Object(m) => {
+            if m.get("id").and_then(|x| x.as_str()).is_some_and(|x| x.eq_ignore_ascii_case(id)) {
+                if let Some(p) = m.get("path").and_then(|x| x.as_str()) {
+                    return Some(PathBuf::from(p));
+                }
+            }
+            m.values().find_map(|x| folder_of(x, id))
+        }
+        serde_json::Value::Array(a) => a.iter().find_map(|x| folder_of(x, id)),
+        _ => None,
+    }
+}
+
+/// A Mountpoint volume is left out only when the folder it shows is scanned too (its files would count twice);
+/// one whose folder is unknown is left out to be safe (user 2026-11-28: the LUD drives are Mountpoint volumes only).
+fn shown_twice(source: Option<&Path>, drives: &[PathBuf]) -> bool {
+    source.is_none_or(|src| drives.iter().any(|d| d.as_path() == src || src.starts_with(d) || d.starts_with(src)))
 }
 
 /// What is mounted at `path`'s volume (disk, share URL, …): the same share mounted twice ("/Volumes/Media" and
@@ -107,11 +137,6 @@ fn mount_source(path: &Path) -> Option<String> {
 #[cfg(not(target_os = "macos"))]
 fn mount_source(_: &Path) -> Option<String> {
     None
-}
-
-#[cfg(not(target_os = "macos"))]
-pub fn is_mirror(_: &Path) -> bool {
-    false
 }
 
 fn sha256(path: &Path) -> io::Result<[u8; 32]> {
@@ -139,84 +164,99 @@ pub struct Found {
     pub unreadable: Vec<(PathBuf, String)>,
 }
 
-/// Looks through the MXF folders below `roots` (drives, see `crate::folders`); progress gets (done, total, place).
+/// A media file of the central scan (Scan tab), as `from_scan` takes it.
+pub struct Candidate {
+    pub path: PathBuf,
+    pub size: u64,
+    /// file mob ID: from the MXF header, else the one its folder's database lists for its name
+    pub id: Option<[u8; 32]>,
+    /// its folder's database lists it
+    pub in_db: bool,
+}
+
+/// Duplicates among the files of the central scan: no drive is walked and no header read again (the scan knows the
+/// IDs). Only the copies of a group are looked at on the drive: gone since the scan → left out; the same physical file
+/// twice (device + inode) is not a copy; files without an ID are compared by content. Drives that are Mountpoint
+/// workspaces or a second mount of another drive are left out. progress gets (done, total, file) while hashing.
 /// Cancelled through `gate`: an incomplete result the caller throws away.
-pub fn find(roots: &[PathBuf], progress: &mut dyn FnMut(usize, usize, &str), gate: &crate::Gate) -> Found {
+pub fn from_scan(files: Vec<Candidate>, progress: &mut dyn FnMut(usize, usize, &str), gate: &crate::Gate) -> Found {
     let mut out = Found::default();
-    let mut folders = vec![];
+    // drives: a mirror, or a second mount of a volume already in the list – their files are not copies
+    let mut drives: Vec<PathBuf> = files.iter().filter_map(|f| drive_of(&f.path).map(Path::to_path_buf)).collect();
+    drives.sort();
+    drives.dedup();
     let mut sources = HashSet::new();
-    for r in roots {
-        // a mirror, or a second mount of a volume already in the list: its files are not copies
-        if is_mirror(r) || mount_source(r).is_some_and(|s| !sources.insert(s)) {
-            out.mirrors.push(r.clone());
-        } else {
-            folders.extend(crate::folders(r));
+    let mirrors: HashMap<PathBuf, Option<PathBuf>> = drives.iter().filter_map(|d| mirror_source(d).map(|s| (d.clone(), s))).collect();
+    let real: Vec<PathBuf> = drives.iter().filter(|d| !mirrors.contains_key(*d)).cloned().collect();
+    let left_out: HashSet<PathBuf> = drives
+        .into_iter()
+        .filter(|d| match mirrors.get(d) {
+            Some(src) => shown_twice(src.as_deref(), &real),
+            None => mount_source(d).is_some_and(|s| !sources.insert(s)),
+        })
+        .collect();
+    out.mirrors = left_out.iter().cloned().collect();
+    out.mirrors.sort();
+    let files: Vec<Candidate> = files.into_iter().filter(|f| drive_of(&f.path).is_none_or(|d| !left_out.contains(d))).collect();
+    out.files = files.len();
+    let mut by_id: HashMap<[u8; 32], Vec<Candidate>> = HashMap::new();
+    let mut by_name: HashMap<(String, u64), Vec<Candidate>> = HashMap::new();
+    for f in files {
+        match f.id {
+            Some(id) => by_id.entry(id).or_default().push(f),
+            None => by_name.entry((key(&file_name(&f.path)), f.size)).or_default().push(f),
         }
     }
-    let mut by_id: HashMap<[u8; 32], Vec<Copy>> = HashMap::new();
-    let mut by_name: HashMap<(String, u64), Vec<Copy>> = HashMap::new();
-    let mut seen: HashSet<(u64, u64)> = HashSet::new();
-    for (i, (place, dir)) in folders.iter().enumerate() {
-        progress(i, folders.len(), place);
-        // what the folder's database knows: name → ID
-        let db: HashMap<String, [u8; 32]> = fs::read(dir.join(crate::PMR))
-            .ok()
-            .and_then(|d| crate::read_pmr_entries(&d).ok())
-            .map(|v| v.into_iter().map(|e| (key(&e.name), e.id)).collect())
-            .unwrap_or_default();
-        let Ok(rd) = fs::read_dir(dir) else { continue };
-        for e in rd.flatten() {
-            if gate.cancelled() {
-                return out;
-            }
-            let name = e.file_name().to_string_lossy().into_owned();
-            if name.starts_with('.') || !name.to_lowercase().ends_with(".mxf") {
-                continue;
-            }
-            let path = e.path();
-            let Ok(m) = fs::metadata(&path) else { continue };
-            if !m.is_file() {
-                continue;
-            }
-            #[cfg(unix)]
-            {
-                use std::os::unix::fs::MetadataExt;
-                if !seen.insert((m.dev(), m.ino())) {
-                    continue;
+    // the copies of a group as they are on the drive now
+    let look = |group: Vec<Candidate>| -> Vec<Copy> {
+        let mut seen: HashSet<(u64, u64)> = HashSet::new();
+        group
+            .into_iter()
+            .filter_map(|f| {
+                let m = fs::metadata(&f.path).ok().filter(|m| m.is_file())?;
+                #[cfg(unix)]
+                {
+                    use std::os::unix::fs::MetadataExt;
+                    if !seen.insert((m.dev(), m.ino())) {
+                        return None;
+                    }
                 }
-            }
-            out.files += 1;
-            let created = m.created().or_else(|_| m.modified()).ok().and_then(|t| t.duration_since(UNIX_EPOCH).ok()).map_or(0, |d| d.as_nanos());
-            let modified = nanos(m.modified());
-            let known = db.get(&key(&name)).copied();
-            let id = mxf::file_mob_id(&path).ok().or(known);
-            let copy = Copy { path, size: m.len(), created, modified, in_db: known.is_some() && known == id };
-            match id {
-                Some(id) => by_id.entry(id).or_default().push(copy),
-                None => by_name.entry((key(&name), m.len())).or_default().push(copy),
-            }
+                let created = nanos(m.created().or_else(|_| m.modified()));
+                Some(Copy { path: f.path, size: m.len(), created, modified: nanos(m.modified()), in_db: f.in_db })
+            })
+            .collect()
+    };
+    for group in by_id.into_values().filter(|g| g.len() > 1) {
+        if gate.cancelled() {
+            return out;
         }
-    }
-    progress(folders.len(), folders.len(), "");
-    for copies in by_id.into_values().filter(|c| c.len() > 1) {
-        out.groups.push(Group { keep: auto_keep(&copies), copies, by_id: true });
+        let copies = look(group);
+        if copies.len() > 1 {
+            out.groups.push(Group { keep: 0, copies, by_id: true });
+        }
     }
     // no ID: same name + size is only a candidate; the content decides
-    for copies in by_name.into_values().filter(|c| c.len() > 1) {
+    let candidates: Vec<Vec<Copy>> = by_name.into_values().filter(|g| g.len() > 1).map(look).filter(|c| c.len() > 1).collect();
+    let total: usize = candidates.iter().map(Vec::len).sum();
+    let mut done = 0;
+    for copies in candidates {
         let mut by_hash: HashMap<[u8; 32], Vec<Copy>> = HashMap::new();
         for c in copies {
             if gate.cancelled() {
                 return out;
             }
+            progress(done, total, &file_name(&c.path));
+            done += 1;
             match sha256(&c.path) {
                 Ok(h) => by_hash.entry(h).or_default().push(c),
                 Err(e) => out.unreadable.push((c.path.clone(), e.to_string())),
             }
         }
         for copies in by_hash.into_values().filter(|c| c.len() > 1) {
-            out.groups.push(Group { keep: auto_keep(&copies), copies, by_id: false });
+            out.groups.push(Group { keep: 0, copies, by_id: false });
         }
     }
+    progress(total, total, "");
     for g in &mut out.groups {
         g.copies.sort_by(|a, b| a.path.cmp(&b.path));
         g.keep = auto_keep(&g.copies);
@@ -413,6 +453,7 @@ pub fn report_text(found: &Found, lang: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::mxf;
 
     fn mxf_with_id(n: u8) -> Vec<u8> {
         let mut umid = [0u8; 32];
@@ -420,6 +461,20 @@ mod tests {
         umid[12] = 0x13;
         umid[16..24].copy_from_slice(&[n, 2, 3, 4, 5, 6, 7, 8]);
         crate::selftest::sample_mxf(&umid)
+    }
+
+    /// what the central scan hands over: every MXF file of the drives with the ID in its header
+    fn scanned(drives: &[&PathBuf]) -> Vec<Candidate> {
+        let mut v = vec![];
+        for d in drives {
+            for (_, dir) in crate::folders(d) {
+                for e in fs::read_dir(dir).unwrap().flatten() {
+                    let path = e.path();
+                    v.push(Candidate { size: fs::metadata(&path).unwrap().len(), id: mxf::file_mob_id(&path).ok(), in_db: false, path });
+                }
+            }
+        }
+        v
     }
 
     #[test]
@@ -439,7 +494,7 @@ mod tests {
         fs::write(fb.join("plain.mxf"), b"no header here").unwrap();
         fs::write(fa.join("same.mxf"), b"aaaa").unwrap(); // same name + size, other content: not a copy
         fs::write(fb.join("same.mxf"), b"bbbb").unwrap();
-        let found = find(&[a.clone(), b.clone()], &mut |_, _, _| {}, &crate::Gate::default());
+        let found = from_scan(scanned(&[&a, &b]), &mut |_, _, _| {}, &crate::Gate::default());
         assert_eq!(found.files, 7);
         assert_eq!(found.groups.len(), 2);
         let by_id = found.groups.iter().find(|g| g.by_id).unwrap();
@@ -456,13 +511,45 @@ mod tests {
         assert!(run.moved[0].1.starts_with(b.join("MediaFiles Check Duplicates")), "on the same drive");
         assert_eq!(crate::load_json::<Journal>(&jp).unwrap().entries, vec![run.clone()]);
         assert_eq!(run.changed, vec![fb.clone()]);
-        assert!(find(&[a.clone(), b.clone()], &mut |_, _, _| {}, &crate::Gate::default()).groups.is_empty());
+        assert!(from_scan(scanned(&[&a, &b]), &mut |_, _, _| {}, &crate::Gate::default()).groups.is_empty());
 
         // undo: back, never over a file that is there again
         fs::write(fb.join("plain.mxf"), b"new one").unwrap();
         let u = undo(&run).unwrap();
         assert_eq!((u.moved, u.skipped.as_slice()), (1, &["plain.mxf".to_string()][..]));
         assert!(fb.join("renamed.mxf").exists());
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn a_mountpoint_volume_counts_unless_its_folder_is_scanned_too() {
+        let drives = [PathBuf::from("/Volumes/LUD_Audio"), PathBuf::from("/Volumes/BACKUPS")];
+        let other = [PathBuf::from("/Volumes/LUD_Data")];
+        assert!(!shown_twice(Some(Path::new("/Volumes/BACKUPS2/LUDWIG/LUD_Audio")), &other));
+        assert!(shown_twice(Some(Path::new("/Volumes/BACKUPS/LUDWIG/LUD_Audio")), &drives), "its source drive is scanned");
+        assert!(shown_twice(None, &other), "unknown source: left out");
+        let lib = serde_json::json!({"projects": [{"drives": [{"id": "ABC-1", "path": "/Volumes/X/LUD_Audio"}]}]});
+        assert_eq!(folder_of(&lib, "abc-1"), Some(PathBuf::from("/Volumes/X/LUD_Audio")));
+    }
+
+    #[test]
+    fn a_file_gone_since_the_scan_or_seen_twice_is_no_copy() {
+        let root = std::env::temp_dir().join(format!("mfc-dups-scan-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let (a, b) = (root.join("A"), root.join("B"));
+        let (fa, fb) = (a.join("Avid MediaFiles/MXF/1"), b.join("Avid MediaFiles/MXF/1"));
+        for d in [&fa, &fb] {
+            fs::create_dir_all(d).unwrap();
+        }
+        fs::write(fa.join("x.mxf"), mxf_with_id(3)).unwrap();
+        fs::hard_link(fa.join("x.mxf"), fa.join("x-link.mxf")).unwrap(); // same file twice
+        fs::write(fb.join("y.mxf"), mxf_with_id(4)).unwrap();
+        fs::write(fb.join("y2.mxf"), mxf_with_id(4)).unwrap();
+        let files = scanned(&[&a, &b]);
+        fs::remove_file(fb.join("y2.mxf")).unwrap(); // gone after the scan
+        let found = from_scan(files, &mut |_, _, _| {}, &crate::Gate::default());
+        assert_eq!(found.files, 4);
+        assert!(found.groups.is_empty(), "{:?}", found.groups);
         fs::remove_dir_all(&root).unwrap();
     }
 

@@ -120,7 +120,7 @@ Every change of the limit asks first; the next **Find folders…** lays out ever
 
 ## Duplicates
 
-Maintain MXFs › **Actions** → **Find duplicates…** looks through the switched-on drives for media files that are there more than once – by their Media Composer ID, so renamed copies are found too; files without an ID by name, size and checksum. Mountpoint workspaces are left out.
+Maintain MXFs › **Actions** → **Find duplicates…** looks through the current scan for media files that are there more than once – by their Media Composer ID, so renamed copies are found too; files without an ID by name, size and checksum. A Mountpoint volume is only left out when the folder it shows is scanned too.
 
 The green dot marks the copy that stays (the one its folder's database knows, otherwise the oldest) – click another copy to keep that one. Copies with the same ID but different sizes are not switched on by themselves. **Set aside** moves the other copies into `MediaFiles Check Duplicates` on their drive; a folder left without media files goes along. Then the databases are rewritten as for rebalancing.
 
@@ -149,7 +149,7 @@ Good to know:
 ## Media
 
 1. Maintain MXFs works with the current scan from the **Scan** tab. Without one it offers **Go to Scan**.
-2. **Overview** counts media and render files, in use or not, and how many files the projects use that are on none of the scanned drives. **Show table…** opens the media table: every file with clip, kind, codec, picture, fps, duration, sound, size, project and folder – filter, search, sort by a column, double-click a column edge to fit it to its longest entry, select files, **Save list…**.
+2. **Overview** counts media and render files, in use or not, and how many files the projects use that are on none of the scanned drives. **Show table…** opens the media table: every file with clip, kind, codec, picture, fps, duration, sound, size, project and folder – filter (also **Duplicates**: the same Media Composer ID more than once, **Full folders**: folders over the rebalancing limit), search, sort by a column, double-click a column edge to fit it to its longest entry, select files, **Save list…**.
 
 ![Media overview](images/en/media.png)
 
@@ -159,7 +159,7 @@ How a file is sorted:
 - **Media**: everything else Media Composer or another program wrote. A file nothing tells apart stays **Unknown** and is never moved by a rule.
 - **Not used**: no clip, sequence or effect of the switched-on projects uses it. Media of other projects on the same drives count as unused too – switch on every project that uses these drives.
 
-Maintain MXFs › **Actions** (its own step, Media Composer must be closed; each one shows a preview first; the four below need a scan, rebalancing and duplicates are there too and read the drives themselves):
+Maintain MXFs › **Actions** (its own step, Media Composer must be closed; each one shows a preview first; all but rebalancing need a scan – rebalancing reads the drives itself):
 
 - **Render files into folders of their own**: render files go into folders like `Mac Studio-renderfiles-1` next to their folder, at most as many as the rebalancing limit allows.
 - **Swap**: choose the import drive and the render drive. Render files on the import drive go to the render drive, media on the render drive to the import drive, each into a folder of the same name. Every file is copied and the copy checked by checksum; then the original is deleted or put into `MediaFiles Check Aside` – you choose each time.

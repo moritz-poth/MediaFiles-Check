@@ -1475,8 +1475,8 @@ msgstr "MXF-Ordner mit mehr als {} Dateien aufteilen"
 msgid "Set aside duplicate media files"
 msgstr "Doppelte Mediendateien beiseitelegen"
 
-msgid "The first four need a scan."
-msgstr "Die ersten vier brauchen einen Scan."
+msgid "To run every action, first scan the media files and the project."
+msgstr "Um alle Aktionen ausführen zu können, muss zuerst ein Scan der Mediendateien und des Projekts gemacht werden."
 
 msgid "Move render files into folders of their own"
 msgstr "Render-Dateien in eigene Ordner verschieben"
@@ -1484,5 +1484,9 @@ msgstr "Render-Dateien in eigene Ordner verschieben"
 msgid "Find folders…"
 msgstr "Ordner suchen…"
 
-msgid "Set aside = into a folder of its own on the same drive."
-msgstr "Beiseitelegen = in einen eigenen Ordner auf demselben Laufwerk."
+
+msgid "Full folders"
+msgstr "Volle Ordner"
+
+msgid "Each action first shows a preview. No media files are moved before you confirm. Set aside means the media files go into a folder of their own on the same drive."
+msgstr "Jede Aktion zeigt zuerst eine Vorschau. Keine Mediendateien werden verschoben, bevor du es bestätigst. Beiseitelegen bedeutet, dass die Mediendateien in einen eigenen Ordner auf demselben Laufwerk gelegt werden."

@@ -1475,8 +1475,8 @@ msgstr "Répartir les dossiers MXF de plus de {} fichiers"
 msgid "Set aside duplicate media files"
 msgstr "Mettre de côté les fichiers média en double"
 
-msgid "The first four need a scan."
-msgstr "Les quatre premières demandent une analyse."
+msgid "To run every action, first scan the media files and the project."
+msgstr "Pour pouvoir lancer toutes les actions, analysez d’abord les fichiers média et le projet."
 
 msgid "Move render files into folders of their own"
 msgstr "Déplacer les fichiers de rendu dans leurs propres dossiers"
@@ -1484,5 +1484,9 @@ msgstr "Déplacer les fichiers de rendu dans leurs propres dossiers"
 msgid "Find folders…"
 msgstr "Chercher…"
 
-msgid "Set aside = into a folder of its own on the same drive."
-msgstr "Mettre de côté = dans un dossier à part sur le même disque."
+
+msgid "Full folders"
+msgstr "Dossiers pleins"
+
+msgid "Each action first shows a preview. No media files are moved before you confirm. Set aside means the media files go into a folder of their own on the same drive."
+msgstr "Chaque action montre d’abord un aperçu. Aucun fichier média n’est déplacé avant votre confirmation. Mettre de côté signifie que les fichiers média vont dans un dossier à part sur le même disque."

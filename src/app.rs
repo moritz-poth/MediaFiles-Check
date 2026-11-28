@@ -2808,23 +2808,28 @@ mod mac_window {
 }
 
 /// Maintain MXFs: Duplicates, Rebalancing and their History.
-fn wire_maintain(app: &AppWindow, drives: &Drives, settings: &Rc<RefCell<Settings>>, renames: &Rc<RefCell<Renames>>, others: &Others) {
+fn wire_maintain(app: &AppWindow, drives: &Drives, settings: &Rc<RefCell<Settings>>, renames: &Rc<RefCell<Renames>>, others: &Others, inv: &inventory_ui::Inv) {
     // ── Duplicates ─────────────────────────────────────────
     let dups: Rc<RefCell<Dups>> = Rc::default();
     show_dup_runs(app, &settings.borrow().language);
 
+    // the files and IDs come from the current scan (user 2026-11-28: no second walk of the drives)
     app.on_find_dups({
-        let (weak, drives, dups, renames) = (app.as_weak(), drives.clone(), dups.clone(), renames.clone());
+        let (weak, inv, dups, renames) = (app.as_weak(), inv.clone(), dups.clone(), renames.clone());
         move || {
             let app = weak.unwrap();
-            let roots: Vec<PathBuf> = drives.borrow().iter().filter(|d| d.1).map(|d| d.0.clone()).collect();
+            let files = inventory_ui::dup_candidates(&inv);
+            if files.is_empty() {
+                return;
+            }
+            let roots = inventory_ui::scanned_roots(&inv);
             app.set_work_value(0.0);
             app.set_work_text("".into());
             app.set_work_eta(-1);
             let Some(work) = begin_work(&app) else { return };
             app.set_work_what(1);
             app.set_page(Page::Working);
-            log::write(&format!("duplicates: looking through {}", roots.iter().map(|r| r.display().to_string()).collect::<Vec<_>>().join(", ")));
+            log::write(&format!("duplicates: {} files of the scan on {}", files.len(), roots.iter().map(|r| r.display().to_string()).collect::<Vec<_>>().join(", ")));
             let (tx, rx) = std::sync::mpsc::channel::<duplicates::Found>();
             let (progress, gate) = (app.as_weak(), work_gate(&app));
             let cancelled = gate.clone();
@@ -2833,7 +2838,7 @@ fn wire_maintain(app: &AppWindow, drives: &Drives, settings: &Rc<RefCell<Setting
                 let _work = work;
                 check_access(&progress, &roots, &gate);
                 let mut eta = Eta::default();
-                let found = duplicates::find(&roots, &mut |i, n, place| {
+                let found = duplicates::from_scan(files, &mut |i, n, place| {
                     let Some(left) = eta.tick(i as u64, n as u64) else { return };
                     let (place, w) = (place.to_string(), progress.clone());
                     let _ = slint::invoke_from_event_loop(move || {
@@ -3658,7 +3663,9 @@ fn main() -> Result<(), slint::PlatformError> {
     });
 
 
-    wire_maintain(&app, &drives, &settings, &renames, &others);
+    let inv: inventory_ui::Inv = Rc::default();
+    inv.borrow_mut().win = others.table.clone();
+    wire_maintain(&app, &drives, &settings, &renames, &others, &inv);
 
     app.on_show_rename({
         let weak = app.as_weak();
@@ -3767,8 +3774,6 @@ fn main() -> Result<(), slint::PlatformError> {
     let projects_state: Rc<RefCell<ProjectsState>> = Rc::default();
     projects_state.borrow_mut().media = others.media.clone();
     wire_projects(&app, &projects_state, &settings);
-    let inv: inventory_ui::Inv = Rc::default();
-    inv.borrow_mut().win = others.table.clone();
     inventory_ui::wire(&app, &inv, &drives, &projects_state, &settings, &renames);
 
     app.on_start_media_composer({

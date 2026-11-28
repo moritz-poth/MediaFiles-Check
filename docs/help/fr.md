@@ -120,7 +120,7 @@ Chaque changement de limite demande d’abord confirmation ; la prochaine recher
 
 ## Doublons
 
-Entretien MXF › **Actions** → **Chercher…** cherche sur les disques activés les fichiers média présents plusieurs fois – par leur ID Media Composer, donc aussi les copies renommées ; les fichiers sans ID par nom, taille et somme de contrôle. Les espaces de travail Mountpoint sont laissés de côté.
+Entretien MXF › **Actions** → **Chercher…** cherche dans l’analyse actuelle les fichiers média présents plusieurs fois – par leur ID Media Composer, donc aussi les copies renommées ; les fichiers sans ID par nom, taille et somme de contrôle. Un volume Mountpoint n’est laissé de côté que si le dossier qu’il montre est aussi analysé.
 
 Le point vert marque la copie qui reste (celle que connaît la base de son dossier, sinon la plus ancienne) – cliquez sur une autre copie pour garder celle-ci. Les copies de même ID mais de taille différente ne sont pas activées d’elles-mêmes. **Mettre de côté** déplace les autres copies dans `MediaFiles Check Duplicates` sur leur disque ; un dossier sans fichiers média part avec. Ensuite, les bases de données sont réécrites comme pour le rééquilibrage.
 
@@ -149,7 +149,7 @@ Bon à savoir :
 ## Médias
 
 1. Entretien MXF travaille avec l’analyse actuelle de l’onglet **Analyser**. Sans elle, il propose **Aller à Analyser**.
-2. **Vue d’ensemble** compte médias et fichiers de rendu, utilisés ou non, et combien de fichiers utilisés par les projets ne sont sur aucun des disques lus. **Afficher le tableau…** ouvre le tableau des médias : chaque fichier avec clip, type, codec, image, fps, durée, son, taille, projet et dossier – filtrer, chercher, trier par colonne, double-clic sur le bord d’une colonne pour l’ajuster à son entrée la plus longue, sélectionner, **Enregistrer la liste…**.
+2. **Vue d’ensemble** compte médias et fichiers de rendu, utilisés ou non, et combien de fichiers utilisés par les projets ne sont sur aucun des disques lus. **Afficher le tableau…** ouvre le tableau des médias : chaque fichier avec clip, type, codec, image, fps, durée, son, taille, projet et dossier – filtrer (aussi **Doublons** : le même ID Media Composer plusieurs fois, **Dossiers pleins** : dossiers au-delà de la limite de rééquilibrage), chercher, trier par colonne, double-clic sur le bord d’une colonne pour l’ajuster à son entrée la plus longue, sélectionner, **Enregistrer la liste…**.
 
 ![Vue d’ensemble des médias](images/fr/media.png)
 
@@ -159,7 +159,7 @@ Comment un fichier est classé :
 - **Média** : tout le reste écrit par Media Composer ou un autre programme. Un fichier que rien ne distingue reste **Inconnu** et n’est jamais déplacé par une règle.
 - **Inutilisé** : aucun clip, séquence ou effet des projets activés ne l’utilise. Les médias d’autres projets sur les mêmes disques comptent aussi comme inutilisés – activez chaque projet qui utilise ces disques.
 
-Entretien MXF › **Actions** (étape à part, Media Composer doit être fermé ; chacune montre d’abord un aperçu ; les quatre ci-dessous demandent une analyse, le rééquilibrage et les doublons s’y trouvent aussi et lisent les disques eux-mêmes) :
+Entretien MXF › **Actions** (étape à part, Media Composer doit être fermé ; chacune montre d’abord un aperçu ; toutes sauf le rééquilibrage demandent une analyse – le rééquilibrage lit les disques lui-même) :
 
 - **Fichiers de rendu dans leurs propres dossiers** : les fichiers de rendu vont dans des dossiers comme `Mac Studio-renderfiles-1` à côté de leur dossier, au plus autant que la limite de rééquilibrage le permet.
 - **Échanger** : choisissez le disque d’import et le disque de rendu. Les fichiers de rendu du disque d’import vont sur le disque de rendu, les médias du disque de rendu sur le disque d’import, chaque fois dans un dossier du même nom. Chaque fichier est copié et la copie vérifiée par somme de contrôle ; ensuite l’original est supprimé ou mis dans `MediaFiles Check Aside` – vous choisissez à chaque fois.
