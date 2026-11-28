@@ -522,6 +522,10 @@ impl Eta {
         if done >= total {
             return -1;
         }
+        // a long gap is a pause (or a drive that stalled): the time before it says nothing about the speed now
+        if self.samples.back().is_some_and(|(t, _)| now.duration_since(*t) >= Duration::from_secs(10)) {
+            self.samples.clear();
+        }
         self.samples.push_back((now, done));
         while self.samples.len() > 2 && now.duration_since(self.samples[1].0) >= Duration::from_secs(20) {
             self.samples.pop_front();
@@ -4087,6 +4091,19 @@ mod tests {
         }
         assert_eq!(e.at(at(41), 531, 1000), 469);
         assert_eq!(e.at(at(42), 1000, 1000), -1);
+    }
+
+    #[test]
+    fn eta_forgets_a_pause() {
+        use super::{Duration, Eta};
+        let (mut e, t) = (Eta::default(), std::time::Instant::now());
+        let at = |secs| t + Duration::from_secs(secs);
+        for i in 0..=10 {
+            e.at(at(i), i * 10, 1000); // 10 a second
+        }
+        // 5 minutes paused: no progress report meanwhile
+        assert_eq!(e.at(at(310), 110, 1000), 0, "estimating anew, not 300 s for 10 files");
+        assert_eq!(e.at(at(316), 170, 1000), 83); // 10 a second again: 830 left
     }
 
     #[test]

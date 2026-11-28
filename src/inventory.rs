@@ -173,15 +173,26 @@ fn modified(m: &fs::Metadata) -> u128 {
     m.modified().ok().and_then(|t| t.duration_since(UNIX_EPOCH).ok()).map_or(0, |d| d.as_nanos())
 }
 
+/// What `scan` reports besides the header progress.
+pub enum ScanEvent<'a> {
+    /// files listed so far on a drive (drives come one after the other)
+    Listed(&'a str, usize),
+    /// listing done: headers to read per drive (drive, files, bytes) in reading order, and the cached files
+    Planned(&'a [(String, usize, u64)], usize),
+}
+
 /// Lists and reads every MXF file in the MXF folders of `drives` (see crate::folders). `cache` (a JSON file) keeps
 /// the headers for the next scan. progress gets (files done, files total); `gate` pauses or cancels the scan
 /// (cancelled: an incomplete list the caller throws away; the headers read so far stay in the cache). Kind and use
 /// are set by `classify`. `gone` gets the MXF file names of database entries whose file is not in the folder (the
-/// only place the name of a missing media file is known).
-pub fn scan(drives: &[PathBuf], cache: Option<&Path>, progress: &(dyn Fn(usize, usize) + Sync), gate: &crate::Gate, gone: &mut HashMap<MobId, String>) -> Vec<Item> {
+/// only place the name of a missing media file is known). `events` tells the listing and the headers to read (for
+/// the progress and the time left).
+pub fn scan(drives: &[PathBuf], cache: Option<&Path>, events: &mut dyn FnMut(ScanEvent), progress: &(dyn Fn(usize, usize) + Sync), gate: &crate::Gate, gone: &mut HashMap<MobId, String>) -> Vec<Item> {
     let mut items = vec![];
     for drive in drives {
         let drive_name = drive.file_name().map_or_else(|| drive.display().to_string(), |n| n.to_string_lossy().into_owned());
+        let mut listed = 0;
+        events(ScanEvent::Listed(&drive_name, 0));
         for (_, dir) in crate::folders(drive) {
             if gate.cancelled() {
                 return vec![];
@@ -207,6 +218,8 @@ pub fn scan(drives: &[PathBuf], cache: Option<&Path>, progress: &(dyn Fn(usize, 
                 }
                 let known = db.get(&key(&name));
                 present.insert(key(&name));
+                listed += 1;
+                events(ScanEvent::Listed(&drive_name, listed));
                 items.push(Item {
                     path: e.path(),
                     drive: drive_name.clone(),
@@ -243,6 +256,18 @@ pub fn scan(drives: &[PathBuf], cache: Option<&Path>, progress: &(dyn Fn(usize, 
             }
         })
         .collect();
+    // headers to read per drive (in the order they are read: items are sorted by path) – for the time left
+    let mut plan: Vec<(String, usize, u64)> = vec![];
+    for &i in &todo {
+        match plan.last_mut() {
+            Some(p) if p.0 == items[i].drive => {
+                p.1 += 1;
+                p.2 += items[i].size;
+            }
+            _ => plan.push((items[i].drive.clone(), 1, items[i].size)),
+        }
+    }
+    events(ScanEvent::Planned(&plan, items.len() - todo.len()));
     let (total, done) = (items.len(), AtomicUsize::new(items.len() - todo.len()));
     progress(done.load(Ordering::Relaxed), total);
     // headers are small; a few readers in parallel keep a network drive busy. In chunks: after each one the cache is

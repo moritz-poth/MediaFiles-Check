@@ -2,6 +2,8 @@
 //! renders and unknown, used or not by the switched-on projects.
 use super::*;
 use mediafiles_check::avb::MobId;
+use mediafiles_check::eta::ScanEta;
+use std::time::Instant;
 use mediafiles_check::inventory::{self, From, Item, Kind};
 use mediafiles_check::media_moves::{self, Action, Step};
 
@@ -78,6 +80,11 @@ fn unreachable(head: &inventory::ScanHead) -> Vec<String> {
     let volumes = head.drives.iter().filter(|d| !d.is_dir()).map(|d| volume_name(d));
     let projects = head.projects.iter().filter(|p| !p.is_dir()).map(|p| format!("{} ({})", p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(), p.parent().map(|f| f.display().to_string()).unwrap_or_default()));
     volumes.chain(projects).collect()
+}
+
+/// Remembered scan speeds per drive (time left of the next scan).
+fn speeds_path() -> PathBuf {
+    app_dir().unwrap_or_else(|| PathBuf::from(".")).join("scan-speed.json")
 }
 
 fn journal_path() -> PathBuf {
@@ -760,9 +767,25 @@ fn start_scan(app: &AppWindow, st: &mut InvState, drives: &[(PathBuf, bool)], pr
     let checksums_label = app.get_txt_checksums().to_string();
     std::thread::spawn(move || {
         let progress_to = weak.clone();
-        let eta = Mutex::new(Eta::default());
+        // one time left for headers and checksums, from the speeds of earlier scans (user 2026-11-28)
+        let eta = Arc::new(Mutex::new(ScanEta::new(load_json(&speeds_path()).unwrap_or_default())));
+        let throttle = Mutex::new(None::<Instant>);
+        // at most 10 updates a second (the last one always)
+        let due = move |done: bool| {
+            let mut t = throttle.lock().unwrap();
+            let now = Instant::now();
+            if !done && t.is_some_and(|t| now.duration_since(t) < Duration::from_millis(100)) {
+                return false;
+            }
+            *t = Some(now);
+            true
+        };
+        let header_eta = eta.clone();
         let progress = move |done: usize, total: usize| {
-            let Some(eta) = eta.lock().unwrap().tick(done as u64, total as u64) else { return };
+            if !due(done >= total) {
+                return;
+            }
+            let eta = if done >= total { -1 } else { header_eta.lock().unwrap().headers_done(Instant::now(), done) };
             let w = progress_to.clone();
             let _ = slint::invoke_from_event_loop(move || {
                 if let Some(w) = w.upgrade() {
@@ -775,13 +798,48 @@ fn start_scan(app: &AppWindow, st: &mut InvState, drives: &[(PathBuf, bool)], pr
         };
         check_access(&weak, &[chosen.clone(), projects.clone()].concat(), &gate);
         let mut gone = HashMap::new();
-        let mut items = inventory::scan(&chosen, cache_path().as_deref(), &progress, &gate, &mut gone);
+        let names: Vec<String> = chosen.iter().map(|d| volume_name(d)).collect();
+        eta.lock().unwrap().listing_planned(&names);
+        let (list_eta, list_to, mut list_last) = (eta.clone(), weak.clone(), None::<Instant>);
+        let mut events = move |e: inventory::ScanEvent| match e {
+            inventory::ScanEvent::Planned(plan, cached) => list_eta.lock().unwrap().headers_planned(plan, cached),
+            inventory::ScanEvent::Listed(drive, files) => {
+                let now = Instant::now();
+                let mut eta = list_eta.lock().unwrap();
+                let left = eta.listed(now, drive, files);
+                if list_last.is_some_and(|t| now.duration_since(t) < Duration::from_millis(100)) {
+                    return;
+                }
+                list_last = Some(now);
+                let (share, text, w) = (eta.listing_share(), format!("{drive} · {files}"), list_to.clone());
+                let _ = slint::invoke_from_event_loop(move || {
+                    if let Some(w) = w.upgrade() {
+                        let g = w.global::<Inventory>();
+                        g.set_work_text(format!("{} · {text}", w.get_txt_reading_drives().trim_end_matches('…')).into());
+                        g.set_work_value(share.unwrap_or(0.0));
+                        g.set_work_eta(left);
+                    }
+                });
+            }
+        };
+        let mut items = inventory::scan(&chosen, cache_path().as_deref(), &mut events, &progress, &gate, &mut gone);
         // checksums for Exchange (user 2026-11-15: part of the one scan); only new or changed files are read
         let manifest = (!gate.is_cancelled()).then(|| {
             let (hash_to, label) = (weak.clone(), checksums_label.clone());
-            let mut eta = Eta::default();
+            let (hash_eta, mut started, mut last) = (eta.clone(), false, None::<Instant>);
             let r = fscan::scan(&chosen, false, Some(&exchange_dir().join("cache")), &mut |done, total, place| {
-                let Some(left) = eta.tick(done, total) else { return };
+                let now = Instant::now();
+                if !started {
+                    hash_eta.lock().unwrap().hashing_planned(total);
+                    started = true;
+                }
+                // place = "<drive>/<folder>"
+                let left = hash_eta.lock().unwrap().hashed(now, place.split('/').next().unwrap_or(""), done);
+                if done < total && last.is_some_and(|t| now.duration_since(t) < Duration::from_millis(100)) {
+                    return;
+                }
+                last = Some(now);
+                let left = if done >= total { -1 } else { left };
                 let (w, text) = (hash_to.clone(), format!("{label} · {}", shorten(place, LINE_CHARS - 30)));
                 let _ = slint::invoke_from_event_loop(move || {
                     if let Some(w) = w.upgrade() {
@@ -805,6 +863,9 @@ fn start_scan(app: &AppWindow, st: &mut InvState, drives: &[(PathBuf, bool)], pr
                 }
             }
         }).flatten();
+        if let Err(e) = save_json(&eta.lock().unwrap().speeds(), &speeds_path()) {
+            log::write(&format!("  scan speeds not saved: {e}"));
+        }
         let bins_to = weak.clone();
         let mut bin_progress = move |done: usize, total: usize, bin: &str| {
             // every 50th bin is enough (unchanged ones come from the cache in microseconds)

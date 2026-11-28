@@ -230,7 +230,8 @@ component WorkLine inherits HorizontalLayout {
             : root.eta == 0 ? @tr("Estimating time left…")
             : root.eta < 60 ? @tr("Less than a minute left")
             : root.eta < 3600 ? @tr("About {} min left", Math.ceil(root.eta / 60))
-            : @tr("About {} h {} min left", Math.floor(root.eta / 3600), Math.ceil(Math.mod(root.eta, 3600) / 60));
+            // über einer Stunde in 5-Minuten-Schritten (user 2026-11-28: ruhigere Anzeige)
+            : @tr("About {} h {} min left", Math.floor(Math.round(root.eta / 300) * 5 / 60), Math.mod(Math.round(root.eta / 300) * 5, 60));
     }
 }
 

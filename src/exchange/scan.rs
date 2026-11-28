@@ -68,8 +68,9 @@ fn cancelled() -> io::Error {
     io::Error::new(io::ErrorKind::Interrupted, "cancelled")
 }
 
-/// Like `hash_file`, but a big file on a slow drive does not hold up Pause and Cancel.
-fn hash_gated(path: &Path, gate: &crate::Gate) -> io::Result<String> {
+/// Like `hash_file`, but a big file on a slow drive does not hold up Pause and Cancel; `read` gets the bytes of
+/// every chunk (progress inside a big file – per file the time left jumped, user 2026-11-28).
+fn hash_gated(path: &Path, gate: &crate::Gate, read: &mut dyn FnMut(u64)) -> io::Result<String> {
     use std::io::Read;
     let (mut f, mut h, mut buf) = (File::open(path)?, blake3::Hasher::new(), vec![0u8; 1 << 20]);
     loop {
@@ -78,7 +79,10 @@ fn hash_gated(path: &Path, gate: &crate::Gate) -> io::Result<String> {
         }
         match f.read(&mut buf) {
             Ok(0) => break,
-            Ok(n) => h.update(&buf[..n]),
+            Ok(n) => {
+                h.update(&buf[..n]);
+                read(n as u64);
+            }
             Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
             Err(e) => return Err(e),
         };
@@ -180,8 +184,13 @@ pub fn scan(volumes: &[PathBuf], full: bool, cache_dir: Option<&Path>, progress:
                 let hash = match cached {
                     Some(c) if !full => c.hash.clone(),
                     _ => match {
-                        let h = hash_gated(&path, gate);
-                        hashed = (hashed + size).min(to_hash);
+                        let before = hashed;
+                        let h = hash_gated(&path, gate, &mut |n| {
+                            hashed = (hashed + n).min(to_hash);
+                            progress(hashed, to_hash, &place);
+                        });
+                        // the file's size as listed, even if it changed while being read
+                        hashed = (before + size).min(to_hash);
                         progress(hashed, to_hash, &place);
                         h
                     } {
