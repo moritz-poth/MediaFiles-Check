@@ -7,9 +7,8 @@ MediaFiles Check prend soin des fichiers média Avid (MXF) de vos postes de mont
 - **Analyser** lit une fois les disques et les projets Avid ; tous les autres onglets travaillent avec cette analyse.
 - **Échange** synchronise les médias de deux postes, même s’ils ne sont pas connectés.
 - **Vérifier BD** compare chaque dossier de `Avid MediaFiles/MXF` à sa base de données Avid, montre où les deux ne concordent pas et fait écrire de nouvelles bases par Media Composer (Renommer pour Media Composer).
-- **Entretien MXF** regroupe les outils qui déplacent des fichiers : rééquilibrage, doublons et leur historique.
 - **Liens de projet** trouve les fichiers média dont les chutiers de vos projets Avid ont besoin et qui ne sont sur aucun disque, et les demande.
-- **Médias** liste chaque fichier média avec clip, codec et taille, sépare les fichiers de rendu et met de côté les fichiers inutilisés.
+- **Entretien MXF** liste chaque fichier média avec clip, codec et taille, sépare les fichiers de rendu, met de côté les fichiers inutilisés et les doublons et rééquilibre les dossiers pleins – avec un seul historique et l’annulation.
 
 MediaFiles Check **ne supprime jamais** un fichier média et **n’en écrase jamais**. Vérifier ne fait que lire.
 
@@ -64,7 +63,7 @@ Chaque fichier est copié avec contrôle de somme dans un nouveau dossier comme 
 
 ## Échange : tâches
 
-Échange › **Tâches** liste les tâches des livraisons rassemblées ou importées ici – p. ex. « Reconstruire la base de données » ou « Même nom, contenu différent ». Seules les tâches pour ce poste sont listées ; celles pour l’autre poste partent avec la livraison (`Tasks.txt`, avec aussi les instructions pour importer à la main). **Vérifier…** vérifie un dossier de ce poste qui a besoin d’une nouvelle base ; **Terminé** déplace une tâche vers Terminées, **Rouvrir** la ramène, **Retirer les terminées** fait le ménage. Les bases à réécrire après un rééquilibrage ou des doublons sont dans l’Historique d’Entretien MXF ; les dossiers qui attendent d’être renommés à l’origine sous Vérifier BD › Nouvelles bases. Après avoir rassemblé ou importé, **Afficher les tâches** sur la page de résultat ouvre cette liste quand il y a des tâches pour ce poste.
+Échange › **Tâches** liste les tâches des livraisons rassemblées ou importées ici – p. ex. « Reconstruire la base de données » ou « Même nom, contenu différent ». Seules les tâches pour ce poste sont listées ; celles pour l’autre poste partent avec la livraison (`Tasks.txt`, avec aussi les instructions pour importer à la main). **Vérifier…** vérifie un dossier de ce poste qui a besoin d’une nouvelle base ; **Terminé** déplace une tâche vers Terminées, **Rouvrir** la ramène, **Retirer les terminées** fait le ménage. Les bases à réécrire après un rééquilibrage ou des doublons sont sous Entretien MXF › Historique ; les dossiers qui attendent d’être renommés à l’origine sous Vérifier BD › Nouvelles bases. Après avoir rassemblé ou importé, **Afficher les tâches** sur la page de résultat ouvre cette liste quand il y a des tâches pour ce poste.
 
 ## Quand quelque chose est-il copié ?
 
@@ -111,17 +110,17 @@ Tant que des dossiers sont renommés, rien d’autre ne renomme de dossiers ni n
 
 Nous recommandons au plus 5000 fichiers par dossier MXF. La limite (Réglages → Rééquilibrage) compte chaque fichier d’un dossier, les deux fichiers de base de données compris.
 
-Un dossier et ses dossiers rééquilibrés (`<nom>-rebalanced-1`, `-2` …) vont ensemble. Le rééquilibrage répartit tout le groupe : les fichiers média les plus anciens vont dans `-rebalanced-1`, les suivants dans `-2` …, les plus récents restent dans le dossier principal. Les fichiers vidéo et audio d’un clip restent ensemble ; un dossier peut donc finir quelques fichiers sous la limite. Entretien MXF › **Rééquilibrage** → **Chercher les dossiers MXF pleins…** liste chaque groupe des disques activés qui ne respecte pas la limite.
+Un dossier et ses dossiers rééquilibrés (`<nom>-rebalanced-1`, `-2` …) vont ensemble. Le rééquilibrage répartit tout le groupe : les fichiers média les plus anciens vont dans `-rebalanced-1`, les suivants dans `-2` …, les plus récents restent dans le dossier principal. Les fichiers vidéo et audio d’un clip restent ensemble ; un dossier peut donc finir quelques fichiers sous la limite. Entretien MXF › **Actions** → **Chercher…** liste chaque groupe des disques activés qui ne respecte pas la limite.
 
 1. Quittez Media Composer – sur les disques réseau, sur chaque poste – et choisissez les groupes.
 2. Cliquez sur **Rééquilibrer**. Pour un dossier que Media Composer crée lui-même (`1`, `<nom de l’ordinateur>.1`), nous recommandons de lui donner d’abord un nom propre. Rien n’est copié ni supprimé ; un dossier rééquilibré sans fichiers média part en entier dans `MediaFiles Check Database Backups`.
-3. Ensuite, les bases de données des dossiers modifiés doivent être réécrites. **Rééquilibrage terminé** montre chaque groupe dans une liste. **Mettre de côté les anciennes bases** met leurs fichiers de base dans `MediaFiles Check Database Backups` sur le même disque et renomme les dossiers que Media Composer ne met pas à jour lui-même. La page suivante explique la suite ; **Faire réécrire les bases** mène à Vérifier BD › Nouvelles bases. **Annuler** laisse les bases telles quelles – la page Rééquilibrage le signale alors et propose **Mettre de côté les anciennes bases** pour chaque opération en attente.
+3. Ensuite, les bases de données des dossiers modifiés doivent être réécrites. **Rééquilibrage terminé** montre chaque groupe dans une liste. **Mettre de côté les anciennes bases** met leurs fichiers de base dans `MediaFiles Check Database Backups` sur le même disque et renomme les dossiers que Media Composer ne met pas à jour lui-même. La page suivante explique la suite ; **Faire réécrire les bases** mène à Vérifier BD › Nouvelles bases. **Annuler** laisse les bases telles quelles – Entretien MXF › Actions le signale alors et propose **Mettre de côté les anciennes bases** pour chaque opération en attente.
 
-Chaque changement de limite demande d’abord confirmation ; la prochaine recherche **Chercher les dossiers MXF pleins…** répartit à nouveau chaque groupe.
+Chaque changement de limite demande d’abord confirmation ; la prochaine recherche **Chercher…** répartit à nouveau chaque groupe.
 
 ## Doublons
 
-Entretien MXF › **Doublons** → **Chercher les doublons…** cherche sur les disques activés les fichiers média présents plusieurs fois – par leur ID Media Composer, donc aussi les copies renommées ; les fichiers sans ID par nom, taille et somme de contrôle. Les espaces de travail Mountpoint sont laissés de côté.
+Entretien MXF › **Actions** → **Chercher…** cherche sur les disques activés les fichiers média présents plusieurs fois – par leur ID Media Composer, donc aussi les copies renommées ; les fichiers sans ID par nom, taille et somme de contrôle. Les espaces de travail Mountpoint sont laissés de côté.
 
 Le point vert marque la copie qui reste (celle que connaît la base de son dossier, sinon la plus ancienne) – cliquez sur une autre copie pour garder celle-ci. Les copies de même ID mais de taille différente ne sont pas activées d’elles-mêmes. **Mettre de côté** déplace les autres copies dans `MediaFiles Check Duplicates` sur leur disque ; un dossier sans fichiers média part avec. Ensuite, les bases de données sont réécrites comme pour le rééquilibrage.
 
@@ -129,7 +128,7 @@ Le point vert marque la copie qui reste (celle que connaît la base de son dossi
 
 ## Historique
 
-Entretien MXF › **Historique** liste chaque opération de rééquilibrage et de doublons, la plus récente en haut ; pendant un rééquilibrage, chaque groupe terminé s’y ajoute aussitôt. Une opération dont les bases ne sont pas encore réécrites l’indique.
+Entretien MXF › **Historique** liste chaque opération – rééquilibrage, doublons et actions sur les médias –, la plus récente en haut ; pendant un rééquilibrage, chaque groupe terminé s’y ajoute aussitôt. Une opération dont les bases ne sont pas encore réécrites l’indique.
 
 **Annuler** remet tout en place (jamais par-dessus un fichier existant) – renommez d’abord les dossiers renommés à l’origine. **×** retire une entrée, **Tout supprimer…** toutes (toujours après confirmation) ; rien ne change sur les disques, mais l’opération ne peut plus être annulée.
 
@@ -149,7 +148,7 @@ Bon à savoir :
 
 ## Médias
 
-1. Médias travaille avec l’analyse actuelle de l’onglet **Analyser**. Sans elle, il propose **Aller à Analyser**.
+1. Entretien MXF travaille avec l’analyse actuelle de l’onglet **Analyser**. Sans elle, il propose **Aller à Analyser**.
 2. **Vue d’ensemble** compte médias et fichiers de rendu, utilisés ou non, et combien de fichiers utilisés par les projets ne sont sur aucun des disques lus. **Afficher le tableau…** ouvre le tableau des médias : chaque fichier avec clip, type, codec, image, fps, durée, son, taille, projet et dossier – filtrer, chercher, trier par colonne, double-clic sur le bord d’une colonne pour l’ajuster à son entrée la plus longue, sélectionner, **Enregistrer la liste…**.
 
 ![Vue d’ensemble des médias](images/fr/media.png)
@@ -160,14 +159,14 @@ Comment un fichier est classé :
 - **Média** : tout le reste écrit par Media Composer ou un autre programme. Un fichier que rien ne distingue reste **Inconnu** et n’est jamais déplacé par une règle.
 - **Inutilisé** : aucun clip, séquence ou effet des projets activés ne l’utilise. Les médias d’autres projets sur les mêmes disques comptent aussi comme inutilisés – activez chaque projet qui utilise ces disques.
 
-Médias › **Actions** (étape à part, Media Composer doit être fermé ; chacune montre d’abord un aperçu) :
+Entretien MXF › **Actions** (étape à part, Media Composer doit être fermé ; chacune montre d’abord un aperçu ; les quatre ci-dessous demandent une analyse, le rééquilibrage et les doublons s’y trouvent aussi et lisent les disques eux-mêmes) :
 
 - **Fichiers de rendu dans leurs propres dossiers** : les fichiers de rendu vont dans des dossiers comme `Mac Studio-renderfiles-1` à côté de leur dossier, au plus autant que la limite de rééquilibrage le permet.
 - **Échanger** : choisissez le disque d’import et le disque de rendu. Les fichiers de rendu du disque d’import vont sur le disque de rendu, les médias du disque de rendu sur le disque d’import, chaque fois dans un dossier du même nom. Chaque fichier est copié et la copie vérifiée par somme de contrôle ; ensuite l’original est supprimé ou mis dans `MediaFiles Check Aside` – vous choisissez à chaque fois.
 - **Mettre de côté** : choisissez ce qui part – fichiers de rendu qu’aucun projet activé n’utilise (activé par défaut), aussi les fichiers de rendu utilisés (Media Composer les recalcule), fichiers média qu’aucun projet activé n’utilise (désactivé, pour garder les médias). Les dossiers désactivés dans la liste restent tels quels et sont mémorisés, par ex. des bibliothèques de bruitages. Les fichiers sélectionnés dans le tableau peuvent aussi être mis de côté. Tout va dans `MediaFiles Check Aside` sur son disque.
 - **Médias d’un chutier** : choisissez un chutier (`.avb`) ; chaque fichier média utilisé par ses clips, sous-clips et séquences – aussi depuis d’autres chutiers du projet, au choix avec les fichiers de rendu de ses séquences – est copié ou déplacé vers le disque cible, dans un dossier du même nom. Ce qui y est déjà reste.
 
-Rien n’est jamais écrasé ; un fichier modifié depuis l’analyse reste en place. Ensuite, les bases de données des dossiers modifiés sont réécrites comme pour le rééquilibrage. Médias › **Historique** liste chaque opération : **Réécrire les bases**, **Annuler**.
+Rien n’est jamais écrasé ; un fichier modifié depuis l’analyse reste en place. Ensuite, les bases de données des dossiers modifiés sont réécrites comme pour le rééquilibrage. Entretien MXF › **Historique** liste chaque opération : **Réécrire les bases**, **Annuler**.
 
 ## Reconstruire une base de données
 

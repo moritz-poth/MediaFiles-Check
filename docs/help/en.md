@@ -7,9 +7,8 @@ MediaFiles Check looks after the Avid media files (MXF) of your edit systems:
 - **Scan** reads the drives and Avid projects once; every other tab works with that scan.
 - **Exchange** keeps the media of two edit systems in step, even when they are not connected.
 - **Check DBs** compares every folder in `Avid MediaFiles/MXF` with its Avid database, shows where the two don't match and has Media Composer write new databases (Rename for Media Composer).
-- **Maintain MXFs** has the tools that move files: rebalancing, duplicates, and their history.
 - **Project links** finds the media files the bins of your Avid projects need that are on none of the drives, and requests them.
-- **Media** lists every media file with clip, codec and size, separates render files and sets unused files aside.
+- **Maintain MXFs** lists every media file with clip, codec and size, separates render files, sets unused files and duplicates aside and rebalances full folders – with one history and undo.
 
 MediaFiles Check **never deletes** a media file and **never overwrites** one. Checking only reads.
 
@@ -64,7 +63,7 @@ Every file is copied with a checksum check into a new folder like `261102-1830_M
 
 ## Exchange: tasks
 
-Exchange › **Tasks** lists the tasks of deliveries collected or imported here – e.g. “Rebuild database” or “Same name, different content”. Only tasks for this workstation are listed; tasks for the other workstation go with the delivery (`Tasks.txt`, also with instructions for importing by hand). **Check…** checks a folder of this system that needs a new database; **Done** moves a task down to Completed, **Reopen** brings it back, **Clear completed** removes the completed ones. Databases still to be rewritten after rebalancing or duplicates are in the History of Maintain MXFs; folders waiting to be renamed back under Check DBs › New databases. After collecting or importing, **Show tasks** on the result page opens this list when there are tasks for this workstation.
+Exchange › **Tasks** lists the tasks of deliveries collected or imported here – e.g. “Rebuild database” or “Same name, different content”. Only tasks for this workstation are listed; tasks for the other workstation go with the delivery (`Tasks.txt`, also with instructions for importing by hand). **Check…** checks a folder of this system that needs a new database; **Done** moves a task down to Completed, **Reopen** brings it back, **Clear completed** removes the completed ones. Databases still to be rewritten after rebalancing or duplicates are in Maintain MXFs › History; folders waiting to be renamed back under Check DBs › New databases. After collecting or importing, **Show tasks** on the result page opens this list when there are tasks for this workstation.
 
 ## When is something copied?
 
@@ -111,17 +110,17 @@ As long as folders are renamed, nothing else renames folders or rewrites databas
 
 We recommend no more than 5000 files per MXF folder. The limit (Settings → Rebalancing) counts every file of a folder, the two database files included.
 
-A folder and its rebalanced folders (`<name>-rebalanced-1`, `-2` …) belong together. Rebalancing lays out the whole group: the oldest media files go into `-rebalanced-1`, the next into `-2` …, the youngest stay in the main folder. The video and audio files of a clip stay together, so a folder can end a few files below the limit. Maintain MXFs › **Rebalancing** → **Find full MXF folders…** lists every group on the switched-on drives that does not match the limit.
+A folder and its rebalanced folders (`<name>-rebalanced-1`, `-2` …) belong together. Rebalancing lays out the whole group: the oldest media files go into `-rebalanced-1`, the next into `-2` …, the youngest stay in the main folder. The video and audio files of a clip stay together, so a folder can end a few files below the limit. Maintain MXFs › **Actions** → **Find folders…** lists every group on the switched-on drives that does not match the limit.
 
 1. Quit Media Composer – on network drives on every workstation – and choose the groups.
 2. Click **Rebalance**. For a folder Media Composer creates itself (`1`, `<computer name>.1`) we recommend giving it a name of its own first. Nothing is copied or deleted; a rebalanced folder left without media files goes into `MediaFiles Check Database Backups` as a whole.
-3. Afterwards the databases of the changed folders have to be rewritten. **Rebalanced** lists every group in a list of its own. **Set old databases aside** puts their database files into `MediaFiles Check Database Backups` on the same drive and renames the folders Media Composer does not update itself. The page after it explains the next step; **Have databases rewritten** takes you to Check DBs › New databases. **Cancel** leaves the databases as they are – the Rebalancing page then says so and offers **Set old databases aside** for every waiting run.
+3. Afterwards the databases of the changed folders have to be rewritten. **Rebalanced** lists every group in a list of its own. **Set old databases aside** puts their database files into `MediaFiles Check Database Backups` on the same drive and renames the folders Media Composer does not update itself. The page after it explains the next step; **Have databases rewritten** takes you to Check DBs › New databases. **Cancel** leaves the databases as they are – Maintain MXFs › Actions then says so and offers **Set old databases aside** for every waiting run.
 
-Every change of the limit asks first; the next **Find full MXF folders…** lays out every group anew.
+Every change of the limit asks first; the next **Find folders…** lays out every group anew.
 
 ## Duplicates
 
-Maintain MXFs › **Duplicates** → **Find duplicates…** looks through the switched-on drives for media files that are there more than once – by their Media Composer ID, so renamed copies are found too; files without an ID by name, size and checksum. Mountpoint workspaces are left out.
+Maintain MXFs › **Actions** → **Find duplicates…** looks through the switched-on drives for media files that are there more than once – by their Media Composer ID, so renamed copies are found too; files without an ID by name, size and checksum. Mountpoint workspaces are left out.
 
 The green dot marks the copy that stays (the one its folder's database knows, otherwise the oldest) – click another copy to keep that one. Copies with the same ID but different sizes are not switched on by themselves. **Set aside** moves the other copies into `MediaFiles Check Duplicates` on their drive; a folder left without media files goes along. Then the databases are rewritten as for rebalancing.
 
@@ -129,7 +128,7 @@ The green dot marks the copy that stays (the one its folder's database knows, ot
 
 ## History
 
-Maintain MXFs › **History** lists every rebalancing and duplicates run, newest first; it grows group by group while a rebalancing is running. A run whose databases are not rewritten yet says so.
+Maintain MXFs › **History** lists every run – rebalancing, duplicates and the media actions – newest first; it grows group by group while a rebalancing is running. A run whose databases are not rewritten yet says so.
 
 **Undo** moves everything back (never over an existing file) – rename renamed folders back first. **×** removes one entry, **Delete all…** all of them (both ask first); nothing on the drives changes, but the run can then no longer be undone. While a run or an undo is going, its progress shows the folder and file it is working on.
 
@@ -149,7 +148,7 @@ Good to know:
 
 ## Media
 
-1. Media works with the current scan from the **Scan** tab. Without one it offers **Go to Scan**.
+1. Maintain MXFs works with the current scan from the **Scan** tab. Without one it offers **Go to Scan**.
 2. **Overview** counts media and render files, in use or not, and how many files the projects use that are on none of the scanned drives. **Show table…** opens the media table: every file with clip, kind, codec, picture, fps, duration, sound, size, project and folder – filter, search, sort by a column, double-click a column edge to fit it to its longest entry, select files, **Save list…**.
 
 ![Media overview](images/en/media.png)
@@ -160,14 +159,14 @@ How a file is sorted:
 - **Media**: everything else Media Composer or another program wrote. A file nothing tells apart stays **Unknown** and is never moved by a rule.
 - **Not used**: no clip, sequence or effect of the switched-on projects uses it. Media of other projects on the same drives count as unused too – switch on every project that uses these drives.
 
-Media › **Actions** (its own step, Media Composer must be closed; each one shows a preview first):
+Maintain MXFs › **Actions** (its own step, Media Composer must be closed; each one shows a preview first; the four below need a scan, rebalancing and duplicates are there too and read the drives themselves):
 
 - **Render files into folders of their own**: render files go into folders like `Mac Studio-renderfiles-1` next to their folder, at most as many as the rebalancing limit allows.
 - **Swap**: choose the import drive and the render drive. Render files on the import drive go to the render drive, media on the render drive to the import drive, each into a folder of the same name. Every file is copied and the copy checked by checksum; then the original is deleted or put into `MediaFiles Check Aside` – you choose each time.
 - **Set aside**: choose what goes – render files no switched-on project uses (on by default), also render files in use (Media Composer renders them again), media files no switched-on project uses (off by default, so media stay). Folders you switch off in the list stay as they are and are remembered, e.g. sound effect libraries. Files selected in the table can be set aside too. Everything goes into `MediaFiles Check Aside` on its drive.
 - **Media of a bin**: choose a bin (`.avb`); every media file its clips, subclips and sequences use – also from other bins of the project, optionally with the render files of its sequences – is copied or moved to the target drive, into a folder of the same name. Files already there stay.
 
-Nothing is ever overwritten; a file changed since the scan stays where it is. Afterwards the databases of the changed folders are rewritten as for rebalancing. Media › **History** lists every run: **Rewrite databases**, **Undo**.
+Nothing is ever overwritten; a file changed since the scan stays where it is. Afterwards the databases of the changed folders are rewritten as for rebalancing. Maintain MXFs › **History** lists every run: **Rewrite databases**, **Undo**.
 
 ## Rebuild a database
 

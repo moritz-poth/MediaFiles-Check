@@ -205,8 +205,8 @@ msgstr "Copiar"
 msgid "Target drive"
 msgstr "Unidad de destino"
 
-msgid "Copy or move the media of a bin to another drive"
-msgstr "Copiar o mover los medios de un bin a otra unidad"
+msgid "Collect the media of a bin"
+msgstr "Reunir los medios de un bin"
 
 msgid "Reading the bin…"
 msgstr "Leyendo el bin…"
@@ -317,8 +317,8 @@ msgstr "Archivos de medios que ningún proyecto activado usa"
 msgid "Render files no switched-on project uses"
 msgstr "Archivos de render que ningún proyecto activado usa"
 
-msgid "Render files and files no switched-on project uses"
-msgstr "Archivos de render y archivos que ningún proyecto activado usa"
+msgid "Set aside render files and media not linked in the current project"
+msgstr "Apartar los archivos de render y los medios no vinculados en el proyecto actual"
 
 msgid "FOLDERS – switch off what stays (remembered)"
 msgstr "CARPETAS – desactiva lo que se queda (se recuerda)"
@@ -356,8 +356,8 @@ msgstr "Intercambiar"
 msgid "Render files go into folders like “Mac Studio-renderfiles-1” next to their folder, at most {} files each (Settings → Rebalancing). Within a drive nothing is copied."
 msgstr "Los archivos de render van a carpetas como «Mac Studio-renderfiles-1» junto a su carpeta, {} como máximo por carpeta (Ajustes → Reequilibrado). Dentro de una unidad no se copia nada."
 
-msgid "Render files to the render drive, media to the import drive"
-msgstr "Archivos de render a la unidad de render, medios a la de importación"
+msgid "Separate render files from the other media files"
+msgstr "Separar los archivos de render del resto de archivos de medios"
 
 msgid "Set files aside"
 msgstr "Apartar archivos"
@@ -368,8 +368,8 @@ msgstr "Cada archivo se copia, la copia se comprueba con una suma de control y l
 msgid "Set aside…"
 msgstr "Apartar…"
 
-msgid "Cancel leaves the databases as they are – you can start it later under Media › History."
-msgstr "Cancelar deja las bases de datos como están; puedes iniciarlo más tarde en Medios › Historial."
+msgid "Cancel leaves the databases as they are – you can start it later under Maintain MXFs › History."
+msgstr "Cancelar deja las bases de datos como están; puedes iniciarlo más tarde en Mantenimiento MXF › Historial."
 
 msgid "Separate"
 msgstr "Separar"
@@ -599,8 +599,8 @@ msgstr "Cuando macOS pregunte si MediaFiles Check puede acceder a archivos de vo
 msgid "rebalances full folders and sets duplicates aside – with history and undo."
 msgstr "reequilibra carpetas llenas y aparta duplicados, con historial y deshacer."
 
-msgid "lists every media file, sorts out render files and sets unused files aside."
-msgstr "lista cada archivo de medios, separa los archivos de render y aparta los que no se usan."
+msgid "lists every media file, sorts out render files, rebalances full folders and sets unused files and duplicates aside – with history and undo."
+msgstr "lista cada archivo de medios, separa los archivos de render, reequilibra carpetas llenas y aparta los que no se usan y los duplicados, con historial y deshacer."
 
 msgid "finds the media your bins need that are on none of the drives."
 msgstr "encuentra los medios que necesitan tus bins y que no están en ninguna unidad."
@@ -893,11 +893,8 @@ msgstr "Bases antiguas apartadas"
 msgid "Have databases rewritten"
 msgstr "Hacer reescribir las bases"
 
-msgid "Cancel leaves the databases as they are – you can set them aside later under Maintain MXFs › Rebalancing."
-msgstr "«Cancelar» deja las bases como están; puedes apartarlas más tarde en Mantenimiento MXF › Reequilibrado."
-
-msgid "Cancel leaves the databases as they are – you can set them aside later under Maintain MXFs › Duplicates."
-msgstr "«Cancelar» deja las bases como están; puedes apartarlas más tarde en Mantenimiento MXF › Duplicados."
+msgid "Cancel leaves the databases as they are – you can set them aside later under Maintain MXFs › Actions."
+msgstr "«Cancelar» deja las bases como están; puedes apartarlas más tarde en Mantenimiento MXF › Acciones."
 
 msgid "Now the databases of the changed folders have to be rewritten. “Set old databases aside” moves their databases into “MediaFiles Check Database Backups” (Media Composer then writes new ones) and renames the folders Media Composer does not update itself – then go on under Check DBs › New databases."
 msgstr "Ahora hay que reescribir las bases de las carpetas cambiadas. «Apartar las bases antiguas» mueve sus bases a «MediaFiles Check Database Backups» (Media Composer escribe entonces otras nuevas) y renombra las carpetas que Media Composer no actualiza solo; después sigue en Comprobar BD › Bases nuevas."
@@ -920,8 +917,8 @@ msgstr "Bases de datos aún no reescritas"
 msgid "Rewrite databases"
 msgstr "Reescribir bases de datos"
 
-msgid "New folders get the name of the full folder with “-rebalanced-1”, “-2” … (“Mac Studio.1” becomes “Mac Studio-rebalanced-1”). After a change of the limit, the next “Find full MXF folders…” lays them out anew."
-msgstr "Las carpetas nuevas llevan el nombre de la carpeta llena con «-rebalanced-1», «-2»… («Mac Studio.1» pasa a ser «Mac Studio-rebalanced-1»). Tras cambiar el límite, la siguiente «Buscar carpetas MXF llenas…» las reparte de nuevo."
+msgid "New folders get the name of the full folder with “-rebalanced-1”, “-2” … (“Mac Studio.1” becomes “Mac Studio-rebalanced-1”). After a change of the limit, the next “Find folders…” lays them out anew."
+msgstr "Las carpetas nuevas llevan el nombre de la carpeta llena con «-rebalanced-1», «-2»… («Mac Studio.1» pasa a ser «Mac Studio-rebalanced-1»). Tras cambiar el límite, la siguiente «Buscar carpetas…» las reparte de nuevo."
 
 msgid "Keep the name"
 msgstr "Mantener el nombre"
@@ -935,8 +932,8 @@ msgstr "Cambiar"
 msgid "Change the limit to {}?"
 msgstr "¿Cambiar el límite a {}?"
 
-msgid "The next “Find full MXF folders…” lays out every rebalanced folder on the drives anew for this limit: media files move into more folders or back. With many files that can take a long time, and the databases of every changed folder have to be rewritten."
-msgstr "La siguiente «Buscar carpetas MXF llenas…» vuelve a repartir cada carpeta reequilibrada de las unidades según este límite: los archivos de medios pasan a más carpetas o vuelven. Con muchos archivos puede tardar mucho, y hay que reescribir las bases de datos de cada carpeta modificada."
+msgid "The next “Find folders…” lays out every rebalanced folder on the drives anew for this limit: media files move into more folders or back. With many files that can take a long time, and the databases of every changed folder have to be rewritten."
+msgstr "La siguiente «Buscar carpetas…» vuelve a repartir cada carpeta reequilibrada de las unidades según este límite: los archivos de medios pasan a más carpetas o vuelven. Con muchos archivos puede tardar mucho, y hay que reescribir las bases de datos de cada carpeta modificada."
 
 msgid "New name"
 msgstr "Nombre nuevo"
@@ -1471,3 +1468,21 @@ msgstr "Cada archivo de medios que falta una vez, por nombre, sin los que hay qu
 
 msgid "Missing"
 msgstr "Faltan"
+
+msgid "Split MXF folders with more than {} files"
+msgstr "Dividir las carpetas MXF con más de {} archivos"
+
+msgid "Set aside duplicate media files"
+msgstr "Apartar los archivos de medios duplicados"
+
+msgid "The first four need a scan."
+msgstr "Las cuatro primeras necesitan un análisis."
+
+msgid "Move render files into folders of their own"
+msgstr "Mover los archivos de render a carpetas propias"
+
+msgid "Find folders…"
+msgstr "Buscar carpetas…"
+
+msgid "Set aside = into a folder of its own on the same drive."
+msgstr "Apartar = a una carpeta propia en la misma unidad."

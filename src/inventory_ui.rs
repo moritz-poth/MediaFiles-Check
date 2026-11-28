@@ -98,7 +98,8 @@ pub fn show_runs(app: &AppWindow) {
     let rows: Vec<RunRow> = runs
         .entries
         .iter()
-        .map(|r| {
+        .enumerate()
+        .map(|(i, r)| {
             let what = match r.action {
                 Action::Aside => ["{n} files set aside ({size})", "{n} Dateien beiseitegelegt ({size})", "{n} fichiers mis de côté ({size})", "{n} archivos apartados ({size})"],
                 Action::Renderfiles => ["{n} render files into folders of their own ({size})", "{n} Render-Dateien in eigene Ordner ({size})", "{n} fichiers de rendu dans leurs propres dossiers ({size})", "{n} archivos de render en sus propias carpetas ({size})"],
@@ -107,10 +108,24 @@ pub fn show_runs(app: &AppWindow) {
                 Action::Swap => ["{n} files moved between the import and the render drive ({size})", "{n} Dateien zwischen Import- und Render-Laufwerk verschoben ({size})", "{n} fichiers déplacés entre le disque d’import et le disque de rendu ({size})", "{n} archivos movidos entre la unidad de importación y la de render ({size})"],
             };
             let text = pick(&lang, what).replace("{n}", &r.moved.len().to_string()).replace("{size}", &size_text(r.bytes(), &lang)).replace("{label}", &r.label);
-            RunRow { text: text.into(), detail: r.date.clone().into(), db_done: r.db_done, kind: 2, index: 0, date: r.date.clone().into() }
+            let detail = pick(&lang, ["Media · {}", "Medien · {}", "Médias · {}", "Medios · {}"]).replace("{}", &r.date);
+            RunRow { text: text.into(), detail: detail.into(), db_done: r.db_done, kind: 2, index: i as i32, date: r.date.clone().into() }
         })
         .collect();
     app.global::<Inventory>().set_runs(ModelRc::new(VecModel::from(rows)));
+    show_history(app);
+}
+
+/// Removes a media run from its journal without undoing it (index -1 = all), see `forget_runs`.
+pub fn forget_run(index: i32) -> Result<(), String> {
+    let path = journal_path();
+    let mut j = load_json::<media_moves::Journal>(&path).map_err(|e| e.to_string())?;
+    match usize::try_from(index) {
+        Ok(i) if i < j.entries.len() => drop(j.entries.remove(i)),
+        Ok(_) => {}
+        Err(_) => j.entries.clear(),
+    }
+    save_json(&j, &path).map_err(|e| e.to_string())
 }
 
 /// "drive / folder" of a target folder; everything below "MediaFiles Check Aside" is shown as that folder.

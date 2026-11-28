@@ -205,8 +205,8 @@ msgstr "Copier"
 msgid "Target drive"
 msgstr "Disque cible"
 
-msgid "Copy or move the media of a bin to another drive"
-msgstr "Copier ou déplacer les médias d’un chutier vers un autre disque"
+msgid "Collect the media of a bin"
+msgstr "Rassembler les médias d’un chutier"
 
 msgid "Reading the bin…"
 msgstr "Lecture du chutier…"
@@ -317,8 +317,8 @@ msgstr "Fichiers média qu’aucun projet activé n’utilise"
 msgid "Render files no switched-on project uses"
 msgstr "Fichiers de rendu qu’aucun projet activé n’utilise"
 
-msgid "Render files and files no switched-on project uses"
-msgstr "Fichiers de rendu et fichiers qu’aucun projet activé n’utilise"
+msgid "Set aside render files and media not linked in the current project"
+msgstr "Mettre de côté les fichiers de rendu et les médias non liés dans le projet actuel"
 
 msgid "FOLDERS – switch off what stays (remembered)"
 msgstr "DOSSIERS – désactivez ce qui reste (mémorisé)"
@@ -356,8 +356,8 @@ msgstr "Échanger"
 msgid "Render files go into folders like “Mac Studio-renderfiles-1” next to their folder, at most {} files each (Settings → Rebalancing). Within a drive nothing is copied."
 msgstr "Les fichiers de rendu vont dans des dossiers comme « Mac Studio-renderfiles-1 » à côté de leur dossier, {} au plus par dossier (Réglages → Rééquilibrage). Sur un même disque, rien n’est copié."
 
-msgid "Render files to the render drive, media to the import drive"
-msgstr "Fichiers de rendu vers le disque de rendu, médias vers le disque d’import"
+msgid "Separate render files from the other media files"
+msgstr "Séparer les fichiers de rendu des autres fichiers média"
 
 msgid "Set files aside"
 msgstr "Mettre des fichiers de côté"
@@ -368,8 +368,8 @@ msgstr "Chaque fichier est copié, la copie vérifiée par somme de contrôle, p
 msgid "Set aside…"
 msgstr "Mettre de côté…"
 
-msgid "Cancel leaves the databases as they are – you can start it later under Media › History."
-msgstr "Annuler laisse les bases de données telles quelles – vous pourrez lancer cela plus tard sous Médias › Historique."
+msgid "Cancel leaves the databases as they are – you can start it later under Maintain MXFs › History."
+msgstr "Annuler laisse les bases de données telles quelles – vous pourrez lancer cela plus tard sous Entretien MXF › Historique."
 
 msgid "Separate"
 msgstr "Séparer"
@@ -599,8 +599,8 @@ msgstr "Quand macOS demande si MediaFiles Check peut accéder aux fichiers des v
 msgid "rebalances full folders and sets duplicates aside – with history and undo."
 msgstr "rééquilibre les dossiers pleins et met les doublons de côté – avec historique et annulation."
 
-msgid "lists every media file, sorts out render files and sets unused files aside."
-msgstr "liste chaque fichier média, trie les fichiers de rendu et met de côté ceux qui ne servent pas."
+msgid "lists every media file, sorts out render files, rebalances full folders and sets unused files and duplicates aside – with history and undo."
+msgstr "liste chaque fichier média, trie les fichiers de rendu, rééquilibre les dossiers pleins et met de côté les fichiers inutilisés et les doublons – avec historique et annulation."
 
 msgid "finds the media your bins need that are on none of the drives."
 msgstr "trouve les médias dont vos chutiers ont besoin et qui ne sont sur aucun disque."
@@ -893,11 +893,8 @@ msgstr "Anciennes bases mises de côté"
 msgid "Have databases rewritten"
 msgstr "Faire réécrire les bases"
 
-msgid "Cancel leaves the databases as they are – you can set them aside later under Maintain MXFs › Rebalancing."
-msgstr "« Annuler » laisse les bases telles quelles – vous pourrez les mettre de côté plus tard sous Entretien MXF › Rééquilibrage."
-
-msgid "Cancel leaves the databases as they are – you can set them aside later under Maintain MXFs › Duplicates."
-msgstr "« Annuler » laisse les bases telles quelles – vous pourrez les mettre de côté plus tard sous Entretien MXF › Doublons."
+msgid "Cancel leaves the databases as they are – you can set them aside later under Maintain MXFs › Actions."
+msgstr "« Annuler » laisse les bases telles quelles – vous pourrez les mettre de côté plus tard sous Entretien MXF › Actions."
 
 msgid "Now the databases of the changed folders have to be rewritten. “Set old databases aside” moves their databases into “MediaFiles Check Database Backups” (Media Composer then writes new ones) and renames the folders Media Composer does not update itself – then go on under Check DBs › New databases."
 msgstr "Il faut maintenant réécrire les bases des dossiers modifiés. « Mettre de côté les anciennes bases » déplace leurs bases dans « MediaFiles Check Database Backups » (Media Composer en écrit alors de nouvelles) et renomme les dossiers que Media Composer ne met pas à jour lui-même – la suite se passe sous Vérifier BD › Nouvelles bases."
@@ -920,8 +917,8 @@ msgstr "Bases de données pas encore réécrites"
 msgid "Rewrite databases"
 msgstr "Réécrire les bases"
 
-msgid "New folders get the name of the full folder with “-rebalanced-1”, “-2” … (“Mac Studio.1” becomes “Mac Studio-rebalanced-1”). After a change of the limit, the next “Find full MXF folders…” lays them out anew."
-msgstr "Les nouveaux dossiers prennent le nom du dossier plein suivi de « -rebalanced-1 », « -2 »… (« Mac Studio.1 » devient « Mac Studio-rebalanced-1 »). Après un changement de limite, la prochaine recherche « Chercher les dossiers MXF pleins… » les répartit à nouveau."
+msgid "New folders get the name of the full folder with “-rebalanced-1”, “-2” … (“Mac Studio.1” becomes “Mac Studio-rebalanced-1”). After a change of the limit, the next “Find folders…” lays them out anew."
+msgstr "Les nouveaux dossiers prennent le nom du dossier plein suivi de « -rebalanced-1 », « -2 »… (« Mac Studio.1 » devient « Mac Studio-rebalanced-1 »). Après un changement de limite, la prochaine recherche « Chercher… » (Entretien MXF › Actions) les répartit à nouveau."
 
 msgid "Keep the name"
 msgstr "Garder le nom"
@@ -935,8 +932,8 @@ msgstr "Modifier"
 msgid "Change the limit to {}?"
 msgstr "Passer la limite à {} ?"
 
-msgid "The next “Find full MXF folders…” lays out every rebalanced folder on the drives anew for this limit: media files move into more folders or back. With many files that can take a long time, and the databases of every changed folder have to be rewritten."
-msgstr "La prochaine recherche « Chercher les dossiers MXF pleins… » répartit à nouveau chaque dossier rééquilibré des disques selon cette limite : les fichiers média vont dans plus de dossiers ou reviennent. Avec beaucoup de fichiers, cela peut prendre longtemps, et les bases de données de chaque dossier modifié doivent être réécrites."
+msgid "The next “Find folders…” lays out every rebalanced folder on the drives anew for this limit: media files move into more folders or back. With many files that can take a long time, and the databases of every changed folder have to be rewritten."
+msgstr "La prochaine recherche « Chercher… » (Entretien MXF › Actions) répartit à nouveau chaque dossier rééquilibré des disques selon cette limite : les fichiers média vont dans plus de dossiers ou reviennent. Avec beaucoup de fichiers, cela peut prendre longtemps, et les bases de données de chaque dossier modifié doivent être réécrites."
 
 msgid "New name"
 msgstr "Nouveau nom"
@@ -960,7 +957,7 @@ msgid "Set aside"
 msgstr "Mettre de côté"
 
 msgid "Find duplicates…"
-msgstr "Chercher les doublons…"
+msgstr "Chercher…"
 
 msgid "Finds media files that are on the selected drives more than once – by their Media Composer ID, also when renamed."
 msgstr "Trouve les fichiers média présents plusieurs fois sur les disques choisis – grâce à leur ID Media Composer, même s’ils ont été renommés."
@@ -1471,3 +1468,21 @@ msgstr "Chaque fichier média manquant une fois, par nom – sans ceux à relier
 
 msgid "Missing"
 msgstr "Manquants"
+
+msgid "Split MXF folders with more than {} files"
+msgstr "Répartir les dossiers MXF de plus de {} fichiers"
+
+msgid "Set aside duplicate media files"
+msgstr "Mettre de côté les fichiers média en double"
+
+msgid "The first four need a scan."
+msgstr "Les quatre premières demandent une analyse."
+
+msgid "Move render files into folders of their own"
+msgstr "Déplacer les fichiers de rendu dans leurs propres dossiers"
+
+msgid "Find folders…"
+msgstr "Chercher…"
+
+msgid "Set aside = into a folder of its own on the same drive."
+msgstr "Mettre de côté = dans un dossier à part sur le même disque."

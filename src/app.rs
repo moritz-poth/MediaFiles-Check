@@ -2101,17 +2101,21 @@ fn show_rebalanced_entries(app: &AppWindow, lang: &str, entries: &[Rebalanced]) 
     show_history(app);
 }
 
-/// Maintain › History: rebalancing and duplicate runs together, newest first (user 2026-11-16).
+/// Media › History: rebalancing, duplicate and media runs together, newest first (user 2026-11-16, 2026-11-28).
 fn show_history(app: &AppWindow) {
-    let mut rows: Vec<RunRow> = app.get_rebalanced().iter().chain(app.get_dup_runs().iter()).collect();
+    let media = app.global::<Inventory>().get_runs();
+    let mut rows: Vec<RunRow> = app.get_rebalanced().iter().chain(app.get_dup_runs().iter()).chain(media.iter()).collect();
     rows.sort_by(|a, b| b.date.cmp(&a.date));
     app.set_history(ModelRc::new(VecModel::from(rows)));
 }
 
-/// Removes a run from its journal without undoing it (× in the History; kind 0 rebalancing, 1 duplicates;
-/// index -1 = all of both).
+/// Removes a run from its journal without undoing it (× in the History; kind 0 rebalancing, 1 duplicates,
+/// 2 media; index -1 = all of them).
 fn forget_runs(kind: i32, index: i32) -> Result<(), String> {
     let (rp, dp) = (rebalance_journal_path(), dup_journal_path());
+    if kind == 2 || index < 0 {
+        inventory_ui::forget_run(index)?;
+    }
     if kind == 0 || index < 0 {
         let mut j = load_json::<rebalance::Journal>(&rp).map_err(|e| e.to_string())?;
         if index < 0 { j.entries.clear() } else if (index as usize) < j.entries.len() { j.entries.remove(index as usize); }
@@ -3019,6 +3023,7 @@ fn wire_maintain(app: &AppWindow, drives: &Drives, settings: &Rc<RefCell<Setting
                     let lang = app.get_language().to_string();
                     show_rebalanced(app, &lang);
                     show_dup_runs(app, &lang);
+                    inventory_ui::show_runs(app);
                 });
             }
         }
@@ -3829,7 +3834,7 @@ fn main() -> Result<(), slint::PlatformError> {
             #[cfg(target_os = "macos")]
             mac_menu::ensure();
             match app.get_page() {
-                Page::Home | Page::Maintain | Page::Rebalstart | Page::Dupsstart | Page::Runs | Page::Exchange | Page::Projects | Page::Media | Page::Scan => {
+                Page::Home | Page::Maintain | Page::Runs | Page::Exchange | Page::Projects | Page::Media | Page::Scan => {
                     if let Some(found) = mediafiles_check::find_volumes_responsive() {
                         sync_drives(&app, &drives, found);
                         inventory_ui::show_runs(&app);

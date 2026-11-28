@@ -380,7 +380,7 @@ component RunItem inherits CardRow {
     in property <bool> mc-running;
     // umbenannte Ordner offen: „Datenbanken neu schreiben“ gesperrt
     in property <bool> blocked;
-    // Verlauf von MXFs pflegen: × zum Entfernen, kein Neu-schreiben (das läuft nach dem Lauf und über DBs prüfen › Neue Datenbanken, user 2026-11-16)
+    // Verlauf: × zum Entfernen; Rebalancing/Duplikate ohne Neu-schreiben (das läuft nach dem Lauf und über DBs prüfen › Neue Datenbanken, user 2026-11-16)
     in property <bool> can-rewrite: true;
     in property <bool> removable;
     callback db();
@@ -1901,13 +1901,13 @@ component ActionRow inherits CardRow {
     in property <bool> enabled: true;
     callback clicked();
     // lange Übersetzungen brechen um statt abgeschnitten zu werden: feste Breiten (Text = Inhaltsspalte − Ränder − Knopfspalte;
-    // die Spalte ist gemessen 13 px schmaler als content-width, daher − 14 px)
+    // gemessen 2026-11-28: so endet die Knopfspalte mit demselben Rand wie der Text links)
     VerticalLayout {
         padding-top: 9px;
         padding-bottom: 9px;
         alignment: center;
         Text {
-            width: Metrics.content-width - 14px - 2 * 14px - 12px - 170px;
+            width: Metrics.content-width - 2 * 14px - 14px - 170px;
             text: root.text;
             wrap: word-wrap;
             color: root.enabled ? Theme.text : Theme.faint;
@@ -1916,8 +1916,9 @@ component ActionRow inherits CardRow {
     VerticalLayout {
         width: 170px;
         alignment: center;
+        // alle Knöpfe so breit wie die Spalte: rechte und linke Kanten fluchten (user 2026-11-28)
         HorizontalLayout {
-            alignment: end;
+            alignment: stretch;
             CheckButton {
                 text: root.button;
                 small: true;
@@ -2244,7 +2245,7 @@ component InventoryPane inherits VerticalLayout {
     spacing: Metrics.spacing;
 
     // ── noch kein Scan: der kommt aus dem Reiter „Scannen“ ──
-    if Inventory.view != 3 && Inventory.step != 2 && Inventory.task < 0: VerticalLayout {
+    if Inventory.view == 1 && Inventory.step != 2 && Inventory.task < 0: VerticalLayout {
         spacing: 14px;
         alignment: start;
         PageHead {
@@ -2297,41 +2298,6 @@ component InventoryPane inherits VerticalLayout {
         if Inventory.unreadable > 0: Para {
             text: @tr("{n} file could not be read." | "{n} files could not be read." % Inventory.unreadable);
             color: Theme.warning;
-        }
-    }
-
-    // ── Aktionen (eigener Schritt, damit die Übersicht nie scrollt) ──
-    if Inventory.view == 2 && Inventory.step == 2 && Inventory.task < 0: VerticalLayout {
-        spacing: 14px;
-        PageHead { title: @tr("Actions"); }
-        Card {
-        ActionRow {
-            first: true;
-            text: @tr("Render files into folders of their own");
-            button: @tr("Preview…");
-            enabled: Inventory.counts[6] > 0;
-            clicked => { Inventory.prepare(1); }
-        }
-        ActionRow {
-            text: @tr("Render files to the render drive, media to the import drive");
-            button: @tr("Preview…");
-            enabled: Inventory.drive-names.length > 1;
-            clicked => { Inventory.prepare(2); }
-        }
-        ActionRow {
-            text: @tr("Copy or move the media of a bin to another drive");
-            button: @tr("Choose bin…");
-            clicked => { Inventory.choose-bin(); }
-        }
-        ActionRow {
-            text: @tr("Render files and files no switched-on project uses");
-            button: @tr("Preview…");
-            enabled: Inventory.counts[6] > 0 || Inventory.counts[2] + Inventory.counts[3] > 0;
-            clicked => { Inventory.prepare(0); }
-        }
-        }
-        Para {
-            text: @tr("Each action first shows a preview; nothing moves before you confirm it.");
         }
     }
 
@@ -2613,7 +2579,7 @@ ScrollBox {
             text: @tr("Now the databases of the changed folders have to be rewritten. Start sets their databases aside (Media Composer writes new ones) and renames the folders Media Composer does not update itself – then go on under Check DBs › New databases.");
         }
         Para {
-            text: @tr("Cancel leaves the databases as they are – you can start it later under Media › History.");
+            text: @tr("Cancel leaves the databases as they are – you can start it later under Maintain MXFs › History.");
         }
         if Inventory.mc-running: Text {
             text: @tr("Quit Media Composer first.");
@@ -2622,34 +2588,12 @@ ScrollBox {
     }
 
     // ── Verlauf ──
-    if Inventory.view == 3 && Inventory.task < 0: VerticalLayout {
-        spacing: 14px;
-        height: Metrics.page-height;
-        PageHead { title: @tr("History"); }
-        HistoryNote { empty: Inventory.runs.length == 0; mc-running: Inventory.mc-running; blocked: Inventory.renames-pending; error: Inventory.runs-error; }
-        if Inventory.runs.length > 0: Card {
-            vertical-stretch: 1;
-            min-height: 0px;
-            FillScroll {
-                for r[i] in Inventory.runs: RunItem {
-                    first: i == 0;
-                    text: r.text;
-                    detail: r.detail;
-                    db-done: r.db-done;
-                    mc-running: Inventory.mc-running;
-                    blocked: Inventory.renames-pending;
-                    db => { Inventory.db(i); }
-                    undo => { Inventory.undo(i); }
-                }
-            }
-        }
-        if Inventory.runs.length == 0: Rectangle { vertical-stretch: 1; }
-    }
+
 }
 
 
 export enum Page { home, working, result, rename, question, notice, rebalance, rebalanced, runs, askname, dups, dupsdone,
-    maintain, rebalstart, dupsstart, exchange, projects, media, scan }
+    maintain, exchange, projects, media, scan }
 
 // Schritt in der Seitenleiste: Name und darunter klein sein Stand (Variante C: keine Ziffern, kein Häkchen)
 export struct SideStep {
@@ -2730,7 +2674,7 @@ export struct RebalRow {
 }
 
 export component AppWindow inherits CheckWindow {
-    title: root.tab == 0 ? @tr("Exchange") : root.tab == 1 ? @tr("Check DBs") : root.tab == 2 ? @tr("Project links") : root.tab == 3 ? @tr("Maintain MXFs") : root.tab == 5 ? @tr("Media") : @tr("Scan");
+    title: root.tab == 0 ? @tr("Exchange") : root.tab == 1 ? @tr("Check DBs") : root.tab == 2 ? @tr("Project links") : root.tab == 5 ? @tr("Maintain MXFs") : @tr("Scan");
     width: 960px;
     // nie höher als der Bildschirm (Rust: nutzbare Höhe minus Titelleiste); längere Seiten scrollen
     in property <length> screen-height: 100000px;
@@ -2747,12 +2691,10 @@ export component AppWindow inherits CheckWindow {
     property <Page> page0: Page.exchange;
     property <Page> page1: Page.home;
     property <Page> page2: Page.projects;
-    property <Page> page3: Page.rebalstart;
     property <Page> page5: Page.media;
     property <Page> page6: Page.scan;
     // Schritt je Reiter mit Seitenleiste: eine Ergebnisseite (notice) hat keinen eigenen Schritt
     property <int> step1;
-    property <int> step3;
     in-out property <bool> has-result;
     // erster Start: Überblick über die Reiter (Rust merkt sich das Schließen in welcome-seen)
     in-out property <bool> show-welcome;
@@ -2771,14 +2713,17 @@ export component AppWindow inherits CheckWindow {
         if p == Page.media { return 5; }
         if p == Page.scan { return 6; }
         if p == Page.working || p == Page.notice { return -1; }
-        return 3;
+        // Rebalancing, Duplikate, Verlauf: im Reiter Medien (MXFs pflegen zusammengelegt, user 2026-11-28)
+        return 5;
     }
     pure function step-of(p: Page) -> int {
-        // DBs prüfen: 0 Datenbanken (Ergebnis, Umbenennen), 1 Neue Datenbanken; MXFs pflegen: 0 Rebalancing, 1 Duplikate, 2 Verlauf
+        // DBs prüfen: 0 Datenbanken (Ergebnis, Umbenennen), 1 Neue Datenbanken; Medien: 0 Übersicht, 1 Aktionen
+        // (auch Rebalancing und Duplikate), 2 Verlauf
         if p == Page.maintain || p == Page.question { return 1; }
-        if p == Page.dupsstart || p == Page.dups || p == Page.dupsdone { return 1; }
+        if p == Page.media { return Inventory.view - 1; }
         if p == Page.runs { return 2; }
         if p == Page.working || p == Page.notice { return -1; }
+        if root.tab-of(p) == 5 { return 1; }
         return 0;
     }
     // erste Seite eines Schritts
@@ -2786,21 +2731,21 @@ export component AppWindow inherits CheckWindow {
         if t == 0 { return Page.exchange; }
         if t == 1 { return s == 1 ? Page.maintain : root.has-result ? Page.result : Page.home; }
         if t == 2 { return Page.projects; }
-        if t == 5 { return Page.media; }
-        if t == 6 { return Page.scan; }
-        return s == 1 ? Page.dupsstart : s == 2 ? Page.runs : Page.rebalstart;
+        if t == 5 { return s == 2 ? Page.runs : Page.media; }
+        return Page.scan;
     }
     // Rust: „zurück zum Anfang“ = Anfang des Schritts, in dem man gerade ist
     public function home() {
+        if root.tab == 5 && root.step < 2 { Inventory.view = root.step + 1; }
         root.page = root.start-of(root.tab, root.step);
     }
     // Reiter und Schritt, in denen der laufende Lauf gestartet wurde: nur dort steht sein Fortschritt (user 2026-11-16)
-    out property <int> work-tab: 3;
+    out property <int> work-tab: 5;
     property <int> work-step;
     public function select-tab(t: int) {
         root.tab = t;
-        root.page = t == 0 ? root.page0 : t == 1 ? root.page1 : t == 2 ? root.page2 : t == 3 ? root.page3 : t == 5 ? root.page5 : root.page6;
-        root.step = t == 1 ? root.step1 : t == 3 ? root.step3 : root.step;
+        root.page = t == 0 ? root.page0 : t == 1 ? root.page1 : t == 2 ? root.page2 : t == 5 ? root.page5 : root.page6;
+        root.step = t == 1 ? root.step1 : root.step;
         if root.work-busy && t == root.work-tab { root.page = Page.working; root.step = root.work-step; }
         // ein beendeter Lauf hinterlässt keine stehengebliebene Fortschrittsseite
         if !root.work-busy && root.page == Page.working { root.page = root.start-of(t, root.step); }
@@ -2814,7 +2759,7 @@ export component AppWindow inherits CheckWindow {
         if root.tab-of(root.page) >= 0 && root.tab-of(root.page) != root.tab {
             // eine Ergebnisseite, von der man in einen anderen Reiter springt, ist erledigt und bleibt dort nicht stehen
             if root.tab == 1 && root.page1 == Page.notice { root.page1 = root.start-of(1, root.step1); }
-            if root.tab == 3 && root.page3 == Page.notice { root.page3 = root.start-of(3, root.step3); }
+            if root.tab == 5 && root.page5 == Page.notice { root.page5 = Page.media; }
             root.tab = root.tab-of(root.page);
         }
         if root.step-of(root.page) >= 0 { root.step = root.step-of(root.page); }
@@ -2822,7 +2767,6 @@ export component AppWindow inherits CheckWindow {
         if root.tab == 0 { root.page0 = root.page; }
         if root.tab == 1 { root.page1 = root.page; root.step1 = root.step; }
         if root.tab == 2 { root.page2 = root.page; }
-        if root.tab == 3 { root.page3 = root.page; root.step3 = root.step; }
         if root.tab == 5 { root.page5 = root.page; }
         if root.tab == 6 { root.page6 = root.page; }
     }
@@ -2838,17 +2782,13 @@ export component AppWindow inherits CheckWindow {
         ] : root.tab == 2 ? [
             { name: @tr("Missing media"), status: Projects.step != 2 ? "" : @tr("{n} file" | "{n} files" % Projects.missing), enabled: Projects.step == 2 },
             { name: @tr("Request"), status: Projects.step != 2 || Projects.request-count == 0 ? "" : @tr("{n} file" | "{n} files" % Projects.request-count), enabled: Projects.step == 2 && Projects.missing > 0 },
-        ] : root.tab == 3 ? [
-            { name: @tr("Rebalancing"), status: root.rebalance-pending > 0 ? @tr("databases pending") : "", enabled: true },
-            { name: @tr("Duplicates"), status: root.dup-pending > 0 ? @tr("databases pending") : "", enabled: true },
-            { name: @tr("History"), status: root.history.length == 0 ? "" : @tr("{n} run" | "{n} runs" % root.history.length), enabled: true },
         ] : root.tab == 6 ? [
             { name: @tr("Scan"), status: Inventory.step == 1 ? @tr("scanning…") : Inventory.step == 2 ? @tr("{n} file" | "{n} files" % Inventory.files) : @tr("{} of {} volumes on", Inventory.drive-count, Inventory.drives.length), enabled: true },
             { name: @tr("History"), status: Inventory.scans.length == 0 ? "" : @tr("{n} scan" | "{n} scans" % Inventory.scans.length), enabled: true },
         ] : [
             { name: @tr("Overview"), status: Inventory.step == 1 ? @tr("reading…") : Inventory.step != 2 ? "" : @tr("{n} file" | "{n} files" % Inventory.files), enabled: true },
-            { name: @tr("Actions"), status: "", enabled: Inventory.step == 2 },
-            { name: @tr("History"), status: Inventory.runs.length == 0 ? "" : @tr("{n} run" | "{n} runs" % Inventory.runs.length), enabled: true },
+            { name: @tr("Actions"), status: root.runs-open > 0 ? @tr("databases pending") : "", enabled: true },
+            { name: @tr("History"), status: root.history.length == 0 ? "" : @tr("{n} run" | "{n} runs" % root.history.length), enabled: true },
         ];
     in property <[DriveRow]> drives;
     in property <int> selected-count;
@@ -2957,7 +2897,7 @@ export component AppWindow inherits CheckWindow {
     callback save-dups();
     callback set-aside-dups();
     callback dup-db(int);
-    // Verlauf von MXFs pflegen: beide Journale zusammen, neueste zuerst; entfernen (kind, index; -1 alle)
+    // Verlauf (Medien): alle drei Journale zusammen, neueste zuerst; entfernen (kind, index; -1 alle)
     in property <[RunRow]> history;
     callback forget-run(int, int);
     callback undo-dup(int);
@@ -3023,13 +2963,6 @@ export component AppWindow inherits CheckWindow {
                     clicked => { root.select-tab(1); }
                 }
                 SettingsTab {
-                    icon: @image-url("../assets/tabs/maintain.png");
-                    text: @tr("Maintain MXFs");
-                    selected: root.tab == 3;
-                    attention: root.runs-open > 0;
-                    clicked => { root.select-tab(3); }
-                }
-                SettingsTab {
                     icon: @image-url("../assets/tabs/projects.png");
                     text: @tr("Project links");
                     selected: root.tab == 2;
@@ -3037,8 +2970,9 @@ export component AppWindow inherits CheckWindow {
                 }
                 SettingsTab {
                     icon: @image-url("../assets/tabs/media.png");
-                    text: @tr("Media");
+                    text: @tr("Maintain MXFs");
                     selected: root.tab == 5;
+                    attention: root.runs-open > 0;
                     clicked => { root.select-tab(5); }
                 }
             }
@@ -3058,7 +2992,7 @@ export component AppWindow inherits CheckWindow {
                 alignment: start;
                 for st[i] in root.steps: SideItem {
                     step: st;
-                    selected: i == (root.tab == 2 ? Projects.view : root.tab == 0 ? Exchange.view - 1 : root.tab == 5 ? Inventory.view - 1 : root.tab == 6 ? Inventory.scan-view : root.step);
+                    selected: i == (root.tab == 2 ? Projects.view : root.tab == 0 ? Exchange.view - 1 : root.tab == 5 ? (root.page == Page.media ? Inventory.view - 1 : root.step) : root.tab == 6 ? Inventory.scan-view : root.step);
                     clicked => {
                         if root.tab == 5 { Inventory.view = i + 1; Inventory.task = Inventory.task == 4 ? 4 : -1; }
                         if root.tab == 6 { Inventory.scan-view = i; Inventory.load-ask = -1; }
@@ -3175,87 +3109,87 @@ ScrollBox {
             }
         }
 
-        // ── MXFs pflegen › Rebalancing ──
-        if root.page == Page.rebalstart: VerticalLayout {
-            spacing: 14px;
-            PageHead {
-                title: @tr("Rebalancing");
-                CheckButton {
-                    text: @tr("Find full MXF folders…");
-                    primary: true;
-                    enabled: root.selected-count > 0 && !root.work-busy;
-                    clicked => { root.find-full(); }
-                }
-            }
-            FlowStrip {
-                parts: [@tr("Rebalance"), @tr("Rewrite databases"), @tr("Rename back")];
-                current: root.rebalance-pending > 0 ? 1 : 0;
-            }
-            Para {
-                text: @tr("Splits MXF folders with more than {} files (database included): the oldest media files move into new folders.", Shared.limit);
-            }
-            // Hinweis volle Breite, Knopf darunter – passt in jeder Sprache
-            if root.rebalance-pending > 0: VerticalLayout {
-                spacing: 8px;
-                Para {
-                    text: @tr("{n} run is waiting for new databases." | "{n} runs are waiting for new databases." % root.rebalance-pending);
-                    color: Theme.warning;
-                }
-                HorizontalLayout {
-                    alignment: start;
-                    CheckButton {
-                        text: @tr("Set old databases aside");
-                        small: true;
-                        enabled: !root.mc-running && root.renamed.length == 0 && !root.work-busy;
-                        clicked => { root.rewrite-all(); }
-                    }
-                }
-            }
-        }
-
-        // ── MXFs pflegen › Duplikate ──
-        if root.page == Page.dupsstart: VerticalLayout {
-            spacing: 14px;
-            PageHead {
-                title: @tr("Duplicates");
-                CheckButton {
-                    text: @tr("Find duplicates…");
-                    primary: true;
-                    enabled: root.selected-count > 0 && !root.work-busy;
-                    clicked => { root.find-dups(); }
-                }
-            }
-            FlowStrip {
-                parts: [@tr("Set aside"), @tr("Rewrite databases"), @tr("Rename back")];
-                current: root.dup-pending > 0 ? 1 : 0;
-            }
-            Para {
-                text: @tr("Finds media files that are on the selected drives more than once – by their Media Composer ID, also when renamed.");
-            }
-            // Hinweis volle Breite, Knopf darunter – passt in jeder Sprache
-            if root.dup-pending > 0: VerticalLayout {
-                spacing: 8px;
-                Para {
-                    text: @tr("Databases not rewritten yet");
-                    color: Theme.warning;
-                }
-                HorizontalLayout {
-                    alignment: start;
-                    CheckButton {
-                        text: @tr("Set old databases aside");
-                        small: true;
-                        enabled: !root.mc-running && root.renamed.length == 0 && !root.work-busy;
-                        clicked => { root.rewrite-all(); }
-                    }
-                }
-            }
-        }
-
         if root.page == Page.projects: ProjectsPane { }
 
         if root.page == Page.exchange: ExchangePane { }
 
 
+        // ── MXFs pflegen › Aktionen: Medien-Aktionen (brauchen den Scan), Rebalancing und Duplikate (lesen die Laufwerke selbst) ──
+        if root.page == Page.media && Inventory.view == 2 && Inventory.task < 0: VerticalLayout {
+            spacing: 14px;
+            PageHead {
+                title: @tr("Actions");
+                // ohne Scan: wie die Übersicht direkt zum Scannen (user 2026-11-28)
+                if Inventory.step != 2: CheckButton {
+                    text: @tr("Go to Scan");
+                    primary: true;
+                    clicked => { Inventory.go-scan(); }
+                }
+            }
+            Card {
+            ActionRow {
+                first: true;
+                text: @tr("Move render files into folders of their own");
+                button: @tr("Preview…");
+                enabled: Inventory.step == 2 && Inventory.counts[6] > 0;
+                clicked => { Inventory.prepare(1); }
+            }
+            ActionRow {
+                text: @tr("Separate render files from the other media files");
+                button: @tr("Preview…");
+                enabled: Inventory.step == 2 && Inventory.drive-names.length > 1;
+                clicked => { Inventory.prepare(2); }
+            }
+            ActionRow {
+                text: @tr("Collect the media of a bin");
+                button: @tr("Choose bin…");
+                enabled: Inventory.step == 2;
+                clicked => { Inventory.choose-bin(); }
+            }
+            ActionRow {
+                text: @tr("Set aside render files and media not linked in the current project");
+                button: @tr("Preview…");
+                enabled: Inventory.step == 2 && (Inventory.counts[6] > 0 || Inventory.counts[2] + Inventory.counts[3] > 0);
+                clicked => { Inventory.prepare(0); }
+            }
+            ActionRow {
+                text: @tr("Split MXF folders with more than {} files", Shared.limit);
+                button: @tr("Find folders…");
+                enabled: root.selected-count > 0 && !root.work-busy;
+                clicked => { root.find-full(); }
+            }
+            ActionRow {
+                text: @tr("Set aside duplicate media files");
+                button: @tr("Find duplicates…");
+                enabled: root.selected-count > 0 && !root.work-busy;
+                clicked => { root.find-dups(); }
+            }
+            }
+            if Inventory.step != 2: Para {
+                text: @tr("The first four need a scan.");
+                color: Theme.text;
+            }
+            Para {
+                text: @tr("Each action first shows a preview; nothing moves before you confirm it.") + " " + @tr("Set aside = into a folder of its own on the same drive.");
+            }
+            // Läufe, die mit Abbrechen liegen blieben: Hinweis volle Breite, Knopf darunter – passt in jeder Sprache
+            if root.runs-open > 0: VerticalLayout {
+                spacing: 8px;
+                Para {
+                    text: @tr("{n} run is waiting for new databases." | "{n} runs are waiting for new databases." % root.runs-open);
+                    color: Theme.warning;
+                }
+                HorizontalLayout {
+                    alignment: start;
+                    CheckButton {
+                        text: @tr("Set old databases aside");
+                        small: true;
+                        enabled: !root.mc-running && root.renamed.length == 0 && !root.work-busy;
+                        clicked => { root.rewrite-all(); }
+                    }
+                }
+            }
+        }
         if root.page == Page.media: InventoryPane { }
         if root.page == Page.scan: ScanPane { }
 
@@ -3571,7 +3505,7 @@ ScrollBox {
                 }
             }
             Para {
-                text: @tr("Cancel leaves the databases as they are – you can set them aside later under Maintain MXFs › Rebalancing.");
+                text: @tr("Cancel leaves the databases as they are – you can set them aside later under Maintain MXFs › Actions.");
             }
             Para {
                 text: root.mc-running ? @tr("Quit Media Composer first.") : "";
@@ -3748,7 +3682,7 @@ FillScroll {
                     text: @tr("Now the databases of the changed folders have to be rewritten. “Set old databases aside” moves their databases into “MediaFiles Check Database Backups” (Media Composer then writes new ones) and renames the folders Media Composer does not update itself – then go on under Check DBs › New databases.");
                 }
                 Para {
-                    text: @tr("Cancel leaves the databases as they are – you can set them aside later under Maintain MXFs › Duplicates.");
+                    text: @tr("Cancel leaves the databases as they are – you can set them aside later under Maintain MXFs › Actions.");
                 }
                 Para {
                     text: root.mc-running ? @tr("Quit Media Composer first.") : "";
@@ -3770,7 +3704,7 @@ FillScroll {
                 }
             }
             // „Alle löschen…“ fragt in einem macOS-Dialog (user 2026-11-16)
-            HistoryNote { empty: root.history.length == 0; mc-running: root.mc-running; }
+            HistoryNote { empty: root.history.length == 0; mc-running: root.mc-running; blocked: Inventory.renames-pending; error: Inventory.runs-error; }
             if root.history.length > 0: Card {
                 vertical-stretch: 1;
                 min-height: 0px;
@@ -3781,10 +3715,13 @@ FillScroll {
                         detail: r.detail;
                         db-done: r.db-done;
                         mc-running: root.mc-running;
-                        can-rewrite: false;
+                        // Medien-Läufe behalten ihr „Datenbanken neu schreiben“ (Rebalancing/Duplikate nicht, user 2026-11-16)
+                        can-rewrite: r.kind == 2;
+                        blocked: r.kind == 2 && Inventory.renames-pending;
                         removable: true;
+                        db => { Inventory.db(r.index); }
                         remove => { root.forget-run(r.kind, r.index); }
-                        undo => { if r.kind == 0 { root.undo-rebalance(r.index); } else { root.undo-dup(r.index); } }
+                        undo => { if r.kind == 0 { root.undo-rebalance(r.index); } else if r.kind == 1 { root.undo-dup(r.index); } else { Inventory.undo(r.index); } }
                     }
                 }
             }
@@ -3843,8 +3780,9 @@ FillScroll {
     }
 
     // Fehlermeldung des Reiters: unten mittig über dem Inhalt, × blendet sie aus (user 2026-11-25)
-    property <string> tab-error: root.tab == 0 ? Exchange.error : root.tab == 1 || root.tab == 3 ? root.error : root.tab == 2 ? Projects.error
-        : root.tab == 5 || root.tab == 6 ? Inventory.error : "";
+    property <string> tab-error: root.tab == 0 ? Exchange.error : root.tab == 1 ? root.error : root.tab == 2 ? Projects.error
+        // Medien: auch Rebalancing und Duplikate (root.error, wie DBs prüfen)
+        : root.tab == 5 ? (Inventory.error != "" ? Inventory.error : root.error) : root.tab == 6 ? Inventory.error : "";
     // die Update-Karte sitzt unten; eine Fehlermeldung steht dann darüber
     property <bool> update-closed;
     property <bool> update-shown: Shared.update-version != "" && !root.update-closed;
@@ -3862,7 +3800,8 @@ FillScroll {
         window-width: root.width;
         close => {
             if root.tab == 0 { Exchange.error = ""; }
-            else if root.tab == 1 || root.tab == 3 { root.error = ""; }
+            else if root.tab == 1 { root.error = ""; }
+            else if root.tab == 5 { Inventory.error = ""; root.error = ""; }
             else if root.tab == 2 { Projects.error = ""; }
             else { Inventory.error = ""; }
         }
@@ -3930,9 +3869,8 @@ FillScroll {
                     { a: @tr("Scan"), b: @tr("reads the drives and projects once – every other tab works with that scan.") },
                     { a: @tr("Exchange"), b: @tr("keeps the media of two edit systems in step.") },
                     { a: @tr("Check DBs"), b: @tr("compares every MXF folder with its Avid database and has Media Composer rewrite the ones that differ.") },
-                    { a: @tr("Maintain MXFs"), b: @tr("rebalances full folders and sets duplicates aside – with history and undo.") },
                     { a: @tr("Project links"), b: @tr("finds the media your bins need that are on none of the drives.") },
-                    { a: @tr("Media"), b: @tr("lists every media file, sorts out render files and sets unused files aside.") },
+                    { a: @tr("Maintain MXFs"), b: @tr("lists every media file, sorts out render files, rebalances full folders and sets unused files and duplicates aside – with history and undo.") },
                 ]: HorizontalLayout {
                     spacing: 10px;
                     // as wide as the longest tab name in every language ("Projekt-Verlinkungen")
@@ -4257,7 +4195,7 @@ export component SettingsWindow inherits CheckWindow {
                     }
                 }
                 Hint { text: @tr("Counts every file of a folder, the two database files included – a folder keeps at most this many minus 2 media files. Rebalancing moves the oldest media files of a fuller folder into new folders. We recommend no more than 5000 (between 100 and 50000)."); }
-                Hint { text: @tr("New folders get the name of the full folder with “-rebalanced-1”, “-2” … (“Mac Studio.1” becomes “Mac Studio-rebalanced-1”). After a change of the limit, the next “Find full MXF folders…” lays them out anew."); }
+                Hint { text: @tr("New folders get the name of the full folder with “-rebalanced-1”, “-2” … (“Mac Studio.1” becomes “Mac Studio-rebalanced-1”). After a change of the limit, the next “Find folders…” lays them out anew."); }
             }
 
             if root.tab == 1: VerticalLayout {
@@ -4646,7 +4584,7 @@ export component SettingsWindow inherits CheckWindow {
                 Text { text: @tr("Change the limit to {}?", root.limit-new); font-size: 14px; font-weight: 700; color: Theme.text; }
                 Text {
                     width: 460px - 44px;
-                    text: @tr("The next “Find full MXF folders…” lays out every rebalanced folder on the drives anew for this limit: media files move into more folders or back. With many files that can take a long time, and the databases of every changed folder have to be rewritten.");
+                    text: @tr("The next “Find folders…” lays out every rebalanced folder on the drives anew for this limit: media files move into more folders or back. With many files that can take a long time, and the databases of every changed folder have to be rewritten.");
                     wrap: word-wrap;
                     font-size: 12px;
                     color: Theme.muted;

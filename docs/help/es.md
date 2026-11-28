@@ -7,9 +7,8 @@ MediaFiles Check cuida de los archivos de medios de Avid (MXF) de tus puestos de
 - **Analizar** lee una vez las unidades y los proyectos de Avid; todas las demás pestañas trabajan con ese análisis.
 - **Intercambio** mantiene al día los medios de dos puestos, aunque no estén conectados.
 - **Comprobar BD** compara cada carpeta de `Avid MediaFiles/MXF` con su base de datos de Avid, muestra dónde no coinciden y hace que Media Composer escriba bases nuevas (Cambiar el nombre para Media Composer).
-- **Mantenimiento MXF** reúne las herramientas que mueven archivos: reequilibrado, duplicados y su historial.
 - **Vínculos de proyecto** encuentra los archivos de medios que necesitan los bins de tus proyectos de Avid y que no están en ninguna unidad, y los solicita.
-- **Medios** muestra cada archivo de medios con clip, códec y tamaño, separa los archivos de render y aparta los archivos sin usar.
+- **Mantenimiento MXF** muestra cada archivo de medios con clip, códec y tamaño, separa los archivos de render, aparta los archivos sin usar y los duplicados y reequilibra carpetas llenas, con un solo historial y deshacer.
 
 MediaFiles Check **nunca borra** un archivo de medios y **nunca sobrescribe** ninguno. Comprobar solo lee.
 
@@ -64,7 +63,7 @@ Cada archivo se copia con control de suma en una carpeta nueva como `261102-1830
 
 ## Intercambio: tareas
 
-Intercambio › **Tareas** muestra las tareas de las entregas reunidas o importadas aquí, p. ej. «Reconstruir la base de datos» o «Mismo nombre, contenido distinto». Solo aparecen las tareas para este puesto; las del otro puesto van con la entrega (`Tasks.txt`, también con las instrucciones para importar a mano). **Comprobar…** comprueba una carpeta de este puesto que necesita una base nueva; **Listo** pasa una tarea abajo a Hechas, **Reabrir** la recupera, **Quitar las hechas** limpia la lista. Las bases que aún hay que reescribir tras un reequilibrado o duplicados están en el Historial de Mantenimiento MXF; las carpetas que esperan recuperar su nombre, en Comprobar BD › Bases nuevas. Tras reunir o importar, **Mostrar tareas** en la página de resultado abre esta lista cuando hay tareas para este puesto.
+Intercambio › **Tareas** muestra las tareas de las entregas reunidas o importadas aquí, p. ej. «Reconstruir la base de datos» o «Mismo nombre, contenido distinto». Solo aparecen las tareas para este puesto; las del otro puesto van con la entrega (`Tasks.txt`, también con las instrucciones para importar a mano). **Comprobar…** comprueba una carpeta de este puesto que necesita una base nueva; **Listo** pasa una tarea abajo a Hechas, **Reabrir** la recupera, **Quitar las hechas** limpia la lista. Las bases que aún hay que reescribir tras un reequilibrado o duplicados están en Mantenimiento MXF › Historial; las carpetas que esperan recuperar su nombre, en Comprobar BD › Bases nuevas. Tras reunir o importar, **Mostrar tareas** en la página de resultado abre esta lista cuando hay tareas para este puesto.
 
 ## ¿Cuándo se copia algo?
 
@@ -111,17 +110,17 @@ Mientras haya carpetas renombradas, nada más renombra carpetas ni reescribe bas
 
 Recomendamos no más de 5000 archivos por carpeta MXF. El límite (Ajustes → Reequilibrado) cuenta cada archivo de una carpeta, incluidos los dos archivos de base de datos.
 
-Una carpeta y sus carpetas reequilibradas (`<nombre>-rebalanced-1`, `-2` …) van juntas. El reequilibrado reparte todo el grupo: los archivos de medios más antiguos van a `-rebalanced-1`, los siguientes a `-2` …, los más recientes se quedan en la carpeta principal. Los archivos de vídeo y audio de un clip se quedan juntos, así que una carpeta puede quedar unos archivos por debajo del límite. Mantenimiento MXF › **Reequilibrado** → **Buscar carpetas MXF llenas…** muestra cada grupo de las unidades activadas que no cumple el límite.
+Una carpeta y sus carpetas reequilibradas (`<nombre>-rebalanced-1`, `-2` …) van juntas. El reequilibrado reparte todo el grupo: los archivos de medios más antiguos van a `-rebalanced-1`, los siguientes a `-2` …, los más recientes se quedan en la carpeta principal. Los archivos de vídeo y audio de un clip se quedan juntos, así que una carpeta puede quedar unos archivos por debajo del límite. Mantenimiento MXF › **Acciones** → **Buscar carpetas…** muestra cada grupo de las unidades activadas que no cumple el límite.
 
 1. Cierra Media Composer (en unidades de red, en cada puesto) y elige los grupos.
 2. Haz clic en **Reequilibrar**. Para una carpeta que crea Media Composer (`1`, `<nombre del equipo>.1`) recomendamos darle antes un nombre propio. No se copia ni se borra nada; una carpeta reequilibrada sin archivos de medios va entera a `MediaFiles Check Database Backups`.
-3. Después hay que reescribir las bases de datos de las carpetas modificadas. **Reequilibrado hecho** muestra cada grupo en una lista. **Apartar las bases antiguas** pone sus archivos de base de datos en `MediaFiles Check Database Backups` en la misma unidad y renombra las carpetas que Media Composer no actualiza por sí mismo. La página siguiente explica el paso siguiente; **Hacer reescribir las bases** lleva a Comprobar BD › Bases nuevas. **Cancelar** deja las bases de datos como están; la página Reequilibrado lo indica entonces y ofrece **Apartar las bases antiguas** para cada operación pendiente.
+3. Después hay que reescribir las bases de datos de las carpetas modificadas. **Reequilibrado hecho** muestra cada grupo en una lista. **Apartar las bases antiguas** pone sus archivos de base de datos en `MediaFiles Check Database Backups` en la misma unidad y renombra las carpetas que Media Composer no actualiza por sí mismo. La página siguiente explica el paso siguiente; **Hacer reescribir las bases** lleva a Comprobar BD › Bases nuevas. **Cancelar** deja las bases de datos como están; Mantenimiento MXF › Acciones lo indica entonces y ofrece **Apartar las bases antiguas** para cada operación pendiente.
 
-Cada cambio del límite pregunta antes; la siguiente **Buscar carpetas MXF llenas…** vuelve a repartir cada grupo.
+Cada cambio del límite pregunta antes; la siguiente **Buscar carpetas…** vuelve a repartir cada grupo.
 
 ## Duplicados
 
-Mantenimiento MXF › **Duplicados** → **Buscar duplicados…** busca en las unidades activadas archivos de medios que están más de una vez, por su ID de Media Composer, así que también encuentra copias renombradas; los archivos sin ID, por nombre, tamaño y suma de comprobación. Los espacios de trabajo de Mountpoint se dejan fuera.
+Mantenimiento MXF › **Acciones** → **Buscar duplicados…** busca en las unidades activadas archivos de medios que están más de una vez, por su ID de Media Composer, así que también encuentra copias renombradas; los archivos sin ID, por nombre, tamaño y suma de comprobación. Los espacios de trabajo de Mountpoint se dejan fuera.
 
 El punto verde marca la copia que se queda (la que conoce la base de datos de su carpeta; si no, la más antigua); haz clic en otra copia para quedarte con ella. Las copias con el mismo ID pero distinto tamaño no se activan solas. **Apartar** mueve las demás copias a `MediaFiles Check Duplicates` en su unidad; una carpeta que se queda sin archivos de medios va con ellas. Después se reescriben las bases de datos como en el reequilibrado.
 
@@ -129,7 +128,7 @@ El punto verde marca la copia que se queda (la que conoce la base de datos de su
 
 ## Historial
 
-Mantenimiento MXF › **Historial** muestra cada operación de reequilibrado y de duplicados, la más reciente arriba; durante un reequilibrado, cada grupo terminado aparece al momento. Una operación cuyas bases aún no se han reescrito lo indica.
+Mantenimiento MXF › **Historial** muestra cada operación (reequilibrado, duplicados y acciones de medios), la más reciente arriba; durante un reequilibrado, cada grupo terminado aparece al momento. Una operación cuyas bases aún no se han reescrito lo indica.
 
 **Deshacer** lo devuelve todo (nunca encima de un archivo existente); antes devuelve el nombre a las carpetas renombradas. **×** quita una entrada, **Borrar todos…** todas (ambos preguntan antes); en las unidades no cambia nada, pero la operación ya no se puede deshacer.
 
@@ -149,7 +148,7 @@ Conviene saber:
 
 ## Medios
 
-1. Medios trabaja con el análisis actual de la pestaña **Analizar**. Sin él, ofrece **Ir a Analizar**.
+1. Mantenimiento MXF trabaja con el análisis actual de la pestaña **Analizar**. Sin él, ofrece **Ir a Analizar**.
 2. **Resumen** cuenta medios y archivos de render, en uso o no, y cuántos archivos usados por los proyectos no están en ninguna de las unidades leídas. **Mostrar tabla…** abre la tabla de medios: cada archivo con clip, tipo, códec, imagen, fps, duración, sonido, tamaño, proyecto y carpeta; filtrar, buscar, ordenar por columna, doble clic en el borde de una columna para ajustarla a su entrada más larga, seleccionar archivos, **Guardar lista…**.
 
 ![Resumen de medios](images/es/media.png)
@@ -160,14 +159,14 @@ Cómo se clasifica un archivo:
 - **Medio**: todo lo demás que escribió Media Composer u otro programa. Un archivo que nada distingue queda como **Desconocido** y nunca se mueve por una regla.
 - **Sin usar**: ningún clip, secuencia ni efecto de los proyectos activados lo usa. Los medios de otros proyectos en las mismas unidades también cuentan como sin usar; activa todos los proyectos que usan estas unidades.
 
-Medios › **Acciones** (paso propio, Media Composer debe estar cerrado; cada una muestra primero una vista previa):
+Mantenimiento MXF › **Acciones** (paso propio, Media Composer debe estar cerrado; cada una muestra primero una vista previa; las cuatro de abajo necesitan un análisis, el reequilibrado y los duplicados también están ahí y leen las unidades por sí mismos):
 
 - **Archivos de render en sus propias carpetas**: los archivos de render van a carpetas como `Mac Studio-renderfiles-1` junto a su carpeta, como máximo tantos como permite el límite de reequilibrado.
 - **Intercambiar**: elige la unidad de importación y la de render. Los archivos de render de la unidad de importación van a la de render y los medios de la unidad de render a la de importación, cada uno a una carpeta con el mismo nombre. Cada archivo se copia y la copia se comprueba con una suma de control; después el original se borra o va a `MediaFiles Check Aside`: lo eliges cada vez.
 - **Apartar**: elige qué se aparta: archivos de render que ningún proyecto activado usa (activado por defecto), también archivos de render en uso (Media Composer los vuelve a renderizar), archivos de medios que ningún proyecto activado usa (desactivado, para conservar los medios). Las carpetas que desactives en la lista se quedan como están y se recuerdan, p. ej. bibliotecas de efectos de sonido. También se pueden apartar los archivos seleccionados en la tabla. Todo va a `MediaFiles Check Aside` en su unidad.
 - **Medios de un bin**: elige un bin (`.avb`); cada archivo de medios que usan sus clips, subclips y secuencias (también de otros bins del proyecto y, si quieres, con los archivos de render de sus secuencias) se copia o mueve a la unidad de destino, a una carpeta con el mismo nombre. Lo que ya está allí se queda.
 
-Nunca se sobrescribe nada; un archivo cambiado desde el análisis se queda donde está. Después se reescriben las bases de datos de las carpetas cambiadas, como en el reequilibrado. Medios › **Historial** muestra cada operación: **Reescribir bases de datos**, **Deshacer**.
+Nunca se sobrescribe nada; un archivo cambiado desde el análisis se queda donde está. Después se reescriben las bases de datos de las carpetas cambiadas, como en el reequilibrado. Mantenimiento MXF › **Historial** muestra cada operación: **Reescribir bases de datos**, **Deshacer**.
 
 ## Reconstruir una base de datos
 

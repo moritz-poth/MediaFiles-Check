@@ -7,9 +7,8 @@ MediaFiles Check kümmert sich um die Avid-Mediendateien (MXF) deiner Schnittpl�
 - **Scannen** liest die Laufwerke und Avid-Projekte einmal; alle anderen Reiter arbeiten mit diesem Scan.
 - **Austausch** gleicht die Medien zweier Schnittplätze ab, auch wenn sie nicht verbunden sind.
 - **DBs prüfen** vergleicht jeden Ordner in `Avid MediaFiles/MXF` mit seiner Avid-Datenbank, zeigt, wo beide nicht zusammenpassen, und lässt Media Composer neue Datenbanken schreiben (Für Media Composer umbenennen).
-- **MXFs pflegen** enthält die Werkzeuge, die Dateien verschieben: Rebalancing, Duplikate und ihr Verlauf.
 - **Projekt-Verlinkungen** findet die Mediendateien, die die Bins deiner Avid-Projekte brauchen, die aber auf keinem Laufwerk liegen, und fordert sie an.
-- **Medien** listet jede Mediendatei mit Clip, Codec und Größe, trennt Render-Dateien ab und legt unbenutzte Dateien beiseite.
+- **MXFs pflegen** listet jede Mediendatei mit Clip, Codec und Größe, trennt Render-Dateien ab, legt unbenutzte Dateien und Duplikate beiseite und verteilt volle Ordner – mit einem Verlauf und Rückgängig.
 
 MediaFiles Check **löscht nie** eine Mediendatei und **überschreibt nie** eine. Prüfen liest nur.
 
@@ -64,7 +63,7 @@ Jede Datei wird mit Prüfsumme in einen neuen Ordner wie `261102-1830_Mac Studio
 
 ## Austausch: Aufgaben
 
-Austausch › **Aufgaben** listet die Aufgaben der Lieferungen, die hier gesammelt oder importiert wurden – z. B. „Datenbank neu schreiben“ oder „Gleicher Name, anderer Inhalt“. Es stehen nur Aufgaben für diese Workstation da; Aufgaben für die andere Workstation gehen mit der Lieferung mit (`Aufgaben.txt`, dort auch die Anleitung zum Importieren von Hand). **Prüfen…** prüft einen Ordner dieses Schnittplatzes, der eine neue Datenbank braucht; **Fertig** schiebt eine Aufgabe nach unten zu Erledigt, **Wieder öffnen** holt sie zurück, **Erledigte entfernen** räumt auf. Datenbanken, die nach Rebalancing oder Duplikaten noch neu geschrieben werden müssen, stehen im Verlauf von MXFs pflegen; Ordner, die aufs Zurückbenennen warten, unter DBs prüfen › Neue Datenbanken. Nach dem Sammeln oder Importieren öffnet **Aufgaben zeigen** auf der Ergebnisseite diese Liste, wenn es Aufgaben für diesen Schnittplatz gibt.
+Austausch › **Aufgaben** listet die Aufgaben der Lieferungen, die hier gesammelt oder importiert wurden – z. B. „Datenbank neu schreiben“ oder „Gleicher Name, anderer Inhalt“. Es stehen nur Aufgaben für diese Workstation da; Aufgaben für die andere Workstation gehen mit der Lieferung mit (`Aufgaben.txt`, dort auch die Anleitung zum Importieren von Hand). **Prüfen…** prüft einen Ordner dieses Schnittplatzes, der eine neue Datenbank braucht; **Fertig** schiebt eine Aufgabe nach unten zu Erledigt, **Wieder öffnen** holt sie zurück, **Erledigte entfernen** räumt auf. Datenbanken, die nach Rebalancing oder Duplikaten noch neu geschrieben werden müssen, stehen unter MXFs pflegen › Verlauf; Ordner, die aufs Zurückbenennen warten, unter DBs prüfen › Neue Datenbanken. Nach dem Sammeln oder Importieren öffnet **Aufgaben zeigen** auf der Ergebnisseite diese Liste, wenn es Aufgaben für diesen Schnittplatz gibt.
 
 ## Wann wird etwas kopiert?
 
@@ -111,17 +110,17 @@ Solange Ordner umbenannt sind, benennt nichts anderes Ordner um oder schreibt Da
 
 Wir empfehlen höchstens 5000 Dateien pro MXF-Ordner. Die Grenze (Einstellungen → Rebalancing) zählt jede Datei eines Ordners, die zwei Datenbankdateien eingeschlossen.
 
-Ein Ordner und seine rebalanced-Ordner (`<Name>-rebalanced-1`, `-2` …) gehören zusammen. Rebalancing verteilt die ganze Gruppe: Die ältesten Mediendateien kommen nach `-rebalanced-1`, die nächsten nach `-2` …, die jüngsten bleiben im Hauptordner. Bild- und Tondateien eines Clips bleiben zusammen, ein Ordner kann deshalb ein paar Dateien unter der Grenze enden. MXFs pflegen › **Rebalancing** → **Volle MXF-Ordner suchen…** listet jede Gruppe auf den eingeschalteten Laufwerken, die nicht zur Grenze passt.
+Ein Ordner und seine rebalanced-Ordner (`<Name>-rebalanced-1`, `-2` …) gehören zusammen. Rebalancing verteilt die ganze Gruppe: Die ältesten Mediendateien kommen nach `-rebalanced-1`, die nächsten nach `-2` …, die jüngsten bleiben im Hauptordner. Bild- und Tondateien eines Clips bleiben zusammen, ein Ordner kann deshalb ein paar Dateien unter der Grenze enden. MXFs pflegen › **Aktionen** → **Ordner suchen…** listet jede Gruppe auf den eingeschalteten Laufwerken, die nicht zur Grenze passt.
 
 1. Media Composer beenden – bei Netzlaufwerken auf jedem Arbeitsplatz – und die Gruppen wählen.
 2. **Rebalancing starten** klicken. Für einen Ordner, den Media Composer selbst anlegt (`1`, `<Rechnername>.1`), empfehlen wir vorher einen eigenen Namen. Nichts wird kopiert oder gelöscht; ein rebalanced-Ordner ohne Mediendateien wandert als Ganzes nach `MediaFiles Check Database Backups`.
-3. Danach müssen die Datenbanken der geänderten Ordner neu geschrieben werden. **Rebalancing erledigt** zeigt jede Gruppe in einer eigenen Liste. **Alte Datenbanken beiseitelegen** legt ihre Datenbankdateien nach `MediaFiles Check Database Backups` auf demselben Laufwerk und benennt die Ordner um, die Media Composer nicht selbst aktualisiert. Die Seite danach erklärt den nächsten Schritt; **Datenbanken neu schreiben lassen** führt zu DBs prüfen › Neue Datenbanken. **Abbrechen** lässt die Datenbanken, wie sie sind – die Seite Rebalancing weist dann darauf hin und bietet **Alte Datenbanken beiseitelegen** für jeden wartenden Lauf an.
+3. Danach müssen die Datenbanken der geänderten Ordner neu geschrieben werden. **Rebalancing erledigt** zeigt jede Gruppe in einer eigenen Liste. **Alte Datenbanken beiseitelegen** legt ihre Datenbankdateien nach `MediaFiles Check Database Backups` auf demselben Laufwerk und benennt die Ordner um, die Media Composer nicht selbst aktualisiert. Die Seite danach erklärt den nächsten Schritt; **Datenbanken neu schreiben lassen** führt zu DBs prüfen › Neue Datenbanken. **Abbrechen** lässt die Datenbanken, wie sie sind – MXFs pflegen › Aktionen weist dann darauf hin und bietet **Alte Datenbanken beiseitelegen** für jeden wartenden Lauf an.
 
-Jede Änderung der Grenze fragt vorher nach; das nächste **Volle MXF-Ordner suchen…** verteilt jede Gruppe neu.
+Jede Änderung der Grenze fragt vorher nach; das nächste **Ordner suchen…** verteilt jede Gruppe neu.
 
 ## Duplikate
 
-MXFs pflegen › **Duplikate** → **Duplikate suchen…** sucht auf den eingeschalteten Laufwerken nach Mediendateien, die es mehrfach gibt – über ihre Media-Composer-ID, also auch umbenannte Kopien; Dateien ohne ID über Name, Größe und Prüfsumme. Mountpoint-Arbeitsbereiche bleiben außen vor.
+MXFs pflegen › **Aktionen** → **Duplikate suchen…** sucht auf den eingeschalteten Laufwerken nach Mediendateien, die es mehrfach gibt – über ihre Media-Composer-ID, also auch umbenannte Kopien; Dateien ohne ID über Name, Größe und Prüfsumme. Mountpoint-Arbeitsbereiche bleiben außen vor.
 
 Der grüne Punkt zeigt die Kopie, die bleibt (die, die die Datenbank ihres Ordners kennt, sonst die älteste) – ein Klick auf eine andere Kopie behält diese. Kopien mit gleicher ID, aber anderer Größe sind nicht von selbst eingeschaltet. **Zur Seite legen** verschiebt die anderen Kopien nach `MediaFiles Check Duplicates` auf ihrem Laufwerk; ein Ordner ohne Mediendateien geht mit. Danach werden die Datenbanken neu geschrieben wie beim Rebalancing.
 
@@ -129,7 +128,7 @@ Der grüne Punkt zeigt die Kopie, die bleibt (die, die die Datenbank ihres Ordne
 
 ## Verlauf
 
-MXFs pflegen › **Verlauf** listet jeden Lauf von Rebalancing und Duplikaten, neueste zuerst; während eines Rebalancings kommt jede fertige Gruppe sofort dazu. Ein Lauf, dessen Datenbanken noch nicht neu geschrieben sind, sagt das.
+MXFs pflegen › **Verlauf** listet jeden Lauf – Rebalancing, Duplikate und die Medien-Aktionen –, neueste zuerst; während eines Rebalancings kommt jede fertige Gruppe sofort dazu. Ein Lauf, dessen Datenbanken noch nicht neu geschrieben sind, sagt das.
 
 **Rückgängig** schiebt alles zurück (nie über eine vorhandene Datei) – umbenannte Ordner vorher zurückbenennen. **×** entfernt einen Eintrag, **Alle löschen…** alle (beides mit Rückfrage); auf den Laufwerken ändert sich nichts, der Lauf lässt sich danach aber nicht mehr rückgängig machen. Während ein Lauf oder ein Rückgängig läuft, zeigt der Fortschritt den Ordner und die Datei, an der er gerade ist.
 
@@ -149,7 +148,7 @@ Gut zu wissen:
 
 ## Medien
 
-1. Medien arbeitet mit dem aktuellen Scan aus dem Reiter **Scannen**. Ohne Scan bietet es **Zu Scannen** an.
+1. MXFs pflegen arbeitet mit dem aktuellen Scan aus dem Reiter **Scannen**. Ohne Scan bietet es **Zu Scannen** an.
 2. **Übersicht** zählt Medien und Render-Dateien, benutzt oder nicht, und wie viele Dateien die Projekte benutzen, die auf keinem gelesenen Laufwerk liegen. **Tabelle öffnen…** zeigt die Medientabelle: jede Datei mit Clip, Art, Codec, Bild, fps, Dauer, Ton, Größe, Projekt und Ordner – filtern, suchen, nach einer Spalte sortieren, Doppelklick auf einen Spaltenrand passt die Spalte an ihren längsten Eintrag an, Dateien auswählen, **Liste sichern…**.
 
 ![Medienübersicht](images/de/media.png)
@@ -160,14 +159,14 @@ So wird eine Datei eingeordnet:
 - **Medium**: alles andere, was Media Composer oder ein anderes Programm geschrieben hat. Eine Datei, die nichts davon verrät, bleibt **Unbekannt** und wird nie nach einer Regel verschoben.
 - **Unbenutzt**: kein Clip, keine Sequenz und kein Effekt der eingeschalteten Projekte benutzt sie. Medien anderer Projekte auf denselben Laufwerken gelten auch als unbenutzt – schalte jedes Projekt ein, das diese Laufwerke nutzt.
 
-Medien › **Aktionen** (eigener Schritt, Media Composer muss beendet sein; jede zeigt zuerst eine Vorschau):
+MXFs pflegen › **Aktionen** (eigener Schritt, Media Composer muss beendet sein; jede zeigt zuerst eine Vorschau; die vier unten brauchen einen Scan, Rebalancing und Duplikate stehen auch dort und lesen die Laufwerke selbst):
 
 - **Render-Dateien in eigene Ordner**: Render-Dateien kommen in Ordner wie `Mac Studio-renderfiles-1` neben ihrem Ordner, höchstens so viele, wie die Rebalancing-Grenze erlaubt.
 - **Tauschen**: Import- und Render-Laufwerk wählen. Render-Dateien auf dem Import-Laufwerk kommen aufs Render-Laufwerk, Medien auf dem Render-Laufwerk aufs Import-Laufwerk, jeweils in einen Ordner mit demselben Namen. Jede Datei wird kopiert und die Kopie per Prüfsumme geprüft; danach wird das Original gelöscht oder nach `MediaFiles Check Aside` gelegt – das wählst du jedes Mal.
 - **Beiseitelegen**: Du wählst, was mitkommt – Render-Dateien, die kein eingeschaltetes Projekt benutzt (vorgewählt), auch benutzte Render-Dateien (Media Composer rendert sie neu), Mediendateien, die kein eingeschaltetes Projekt benutzt (aus, damit Medien bleiben). Ordner, die du in der Liste ausschaltest, bleiben unangetastet und werden gemerkt, z. B. Sound-Effekt-Bibliotheken. Auch die in der Tabelle ausgewählten Dateien lassen sich beiseitelegen. Alles kommt nach `MediaFiles Check Aside` auf seinem Laufwerk.
 - **Medien eines Bins**: Bin (`.avb`) wählen; jede Mediendatei, die seine Clips, Subclips und Sequenzen benutzen – auch aus anderen Bins des Projekts, auf Wunsch mit den Render-Dateien seiner Sequenzen – wird aufs Ziel-Laufwerk kopiert oder verschoben, in einen Ordner mit demselben Namen. Was dort schon liegt, bleibt.
 
-Es wird nie etwas überschrieben; eine Datei, die sich seit dem Scan geändert hat, bleibt liegen. Danach werden die Datenbanken der geänderten Ordner neu geschrieben wie beim Rebalancing. Medien › **Verlauf** listet jeden Lauf: **Datenbanken neu schreiben**, **Rückgängig**.
+Es wird nie etwas überschrieben; eine Datei, die sich seit dem Scan geändert hat, bleibt liegen. Danach werden die Datenbanken der geänderten Ordner neu geschrieben wie beim Rebalancing. MXFs pflegen › **Verlauf** listet jeden Lauf: **Datenbanken neu schreiben**, **Rückgängig**.
 
 ## Eine Datenbank neu bauen
 
