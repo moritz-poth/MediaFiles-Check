@@ -167,8 +167,8 @@ msgstr "MXF-Datenbanken"
 msgid "Check again"
 msgstr "Erneut prüfen"
 
-msgid "Every folder in “Avid MediaFiles/MXF” has two Avid database files (msmFMID.pmr, msmMMOB.mdb) that tell Media Composer which media files are in it. Check reads them and compares them with the MXF files really in the folder: files missing in the database, database entries without a file, missing or unreadable databases. Nothing is changed."
-msgstr "Jeder Ordner in „Avid MediaFiles/MXF“ hat zwei Avid-Datenbankdateien (msmFMID.pmr, msmMMOB.mdb), die Media Composer sagen, welche Mediendateien darin liegen. Prüfen liest sie und vergleicht sie mit den MXF-Dateien, die wirklich im Ordner liegen: Dateien, die in der Datenbank fehlen, Datenbankeinträge ohne Datei, fehlende oder unlesbare Datenbanken. Es wird nichts verändert."
+msgid "Every folder in “Avid MediaFiles/MXF” has two Avid database files (msmFMID.pmr, msmMMOB.mdb) that tell Media Composer which media files are in it. MediaFiles Check reads them and compares them with the MXF files really in the folder: files missing in the database, database entries without a file, missing or unreadable databases. Nothing is changed."
+msgstr "Jeder Ordner in „Avid MediaFiles/MXF“ hat zwei Avid-Datenbankdateien (msmFMID.pmr, msmMMOB.mdb), die Media Composer sagen, welche Mediendateien darin liegen. MediaFiles Check liest sie und vergleicht sie mit den MXF-Dateien, die wirklich im Ordner liegen: Dateien, die in der Datenbank fehlen, Datenbankeinträge ohne Datei, fehlende oder unlesbare Datenbanken. Es wird nichts verändert."
 
 msgid "Checksums for Exchange"
 msgstr "Prüfsummen für Austausch"
@@ -1493,3 +1493,6 @@ msgstr "Jede Aktion zeigt zuerst eine Vorschau. Keine Mediendateien werden versc
 
 msgid "Cancelling…"
 msgstr "Wird abgebrochen…"
+
+msgid "“Check folder…” checks single MediaFiles folders you choose. To check whole drives, scan them first in the Scan tab – MediaFiles Check then checks every volume of that scan."
+msgstr "„Ordner prüfen…“ prüft einzelne MediaFiles-Ordner, die du auswählst. Um ganze Laufwerke zu prüfen, scanne sie zuerst im Reiter Scannen – MediaFiles Check prüft dann jedes Volume dieses Scans."

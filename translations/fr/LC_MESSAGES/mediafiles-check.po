@@ -167,8 +167,8 @@ msgstr "Bases MXF"
 msgid "Check again"
 msgstr "Vérifier à nouveau"
 
-msgid "Every folder in “Avid MediaFiles/MXF” has two Avid database files (msmFMID.pmr, msmMMOB.mdb) that tell Media Composer which media files are in it. Check reads them and compares them with the MXF files really in the folder: files missing in the database, database entries without a file, missing or unreadable databases. Nothing is changed."
-msgstr "Chaque dossier de « Avid MediaFiles/MXF » contient deux fichiers de base de données Avid (msmFMID.pmr, msmMMOB.mdb) qui indiquent à Media Composer quels fichiers média s’y trouvent. Vérifier les lit et les compare aux fichiers MXF réellement présents : fichiers absents de la base, entrées sans fichier, bases manquantes ou illisibles. Rien n’est modifié."
+msgid "Every folder in “Avid MediaFiles/MXF” has two Avid database files (msmFMID.pmr, msmMMOB.mdb) that tell Media Composer which media files are in it. MediaFiles Check reads them and compares them with the MXF files really in the folder: files missing in the database, database entries without a file, missing or unreadable databases. Nothing is changed."
+msgstr "Chaque dossier de « Avid MediaFiles/MXF » contient deux fichiers de base de données Avid (msmFMID.pmr, msmMMOB.mdb) qui indiquent à Media Composer quels fichiers média s’y trouvent. MediaFiles Check les lit et les compare aux fichiers MXF réellement présents : fichiers absents de la base, entrées sans fichier, bases manquantes ou illisibles. Rien n’est modifié."
 
 msgid "Checksums for Exchange"
 msgstr "Sommes de contrôle pour Échange"
@@ -1493,3 +1493,6 @@ msgstr "Chaque action montre d’abord un aperçu. Aucun fichier média n’est 
 
 msgid "Cancelling…"
 msgstr "Annulation…"
+
+msgid "“Check folder…” checks single MediaFiles folders you choose. To check whole drives, scan them first in the Scan tab – MediaFiles Check then checks every volume of that scan."
+msgstr "« Vérifier un dossier… » vérifie des dossiers MediaFiles que vous choisissez. Pour vérifier des disques entiers, analysez-les d’abord dans l’onglet Analyser – MediaFiles Check vérifie alors chaque volume de cette analyse."

@@ -167,8 +167,8 @@ msgstr "Bases MXF"
 msgid "Check again"
 msgstr "Comprobar de nuevo"
 
-msgid "Every folder in “Avid MediaFiles/MXF” has two Avid database files (msmFMID.pmr, msmMMOB.mdb) that tell Media Composer which media files are in it. Check reads them and compares them with the MXF files really in the folder: files missing in the database, database entries without a file, missing or unreadable databases. Nothing is changed."
-msgstr "Cada carpeta de «Avid MediaFiles/MXF» tiene dos archivos de base de datos de Avid (msmFMID.pmr, msmMMOB.mdb) que indican a Media Composer qué archivos de medios contiene. Comprobar los lee y los compara con los archivos MXF que hay realmente en la carpeta: archivos que faltan en la base, entradas sin archivo, bases que faltan o no se pueden leer. No se cambia nada."
+msgid "Every folder in “Avid MediaFiles/MXF” has two Avid database files (msmFMID.pmr, msmMMOB.mdb) that tell Media Composer which media files are in it. MediaFiles Check reads them and compares them with the MXF files really in the folder: files missing in the database, database entries without a file, missing or unreadable databases. Nothing is changed."
+msgstr "Cada carpeta de «Avid MediaFiles/MXF» tiene dos archivos de base de datos de Avid (msmFMID.pmr, msmMMOB.mdb) que indican a Media Composer qué archivos de medios contiene. MediaFiles Check los lee y los compara con los archivos MXF que hay realmente en la carpeta: archivos que faltan en la base, entradas sin archivo, bases que faltan o no se pueden leer. No se cambia nada."
 
 msgid "Checksums for Exchange"
 msgstr "Sumas de control para Intercambio"
@@ -1493,3 +1493,6 @@ msgstr "Cada acción muestra primero una vista previa. No se mueve ningún archi
 
 msgid "Cancelling…"
 msgstr "Cancelando…"
+
+msgid "“Check folder…” checks single MediaFiles folders you choose. To check whole drives, scan them first in the Scan tab – MediaFiles Check then checks every volume of that scan."
+msgstr "«Comprobar carpeta…» comprueba carpetas MediaFiles sueltas que elijas. Para comprobar unidades enteras, analízalas primero en la pestaña Analizar; MediaFiles Check comprueba entonces cada volumen de ese análisis."

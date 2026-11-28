@@ -1254,7 +1254,7 @@ export global Exchange {
 
 // Prüfen: was geprüft wird (Seite ohne Ergebnis)
 component CheckIntro inherits Para {
-    text: @tr("Every folder in “Avid MediaFiles/MXF” has two Avid database files (msmFMID.pmr, msmMMOB.mdb) that tell Media Composer which media files are in it. Check reads them and compares them with the MXF files really in the folder: files missing in the database, database entries without a file, missing or unreadable databases. Nothing is changed.");
+    text: @tr("Every folder in “Avid MediaFiles/MXF” has two Avid database files (msmFMID.pmr, msmMMOB.mdb) that tell Media Composer which media files are in it. MediaFiles Check reads them and compares them with the MXF files really in the folder: files missing in the database, database entries without a file, missing or unreadable databases. Nothing is changed.");
 }
 
 component LineList inherits ScrollBox {
@@ -3052,6 +3052,8 @@ export component AppWindow inherits CheckWindow {
                 }
             }
             CheckIntro { }
+            // einzelne Ordner ohne Scan, ganze Laufwerke über den Scan (user 2026-11-28)
+            Para { text: @tr("“Check folder…” checks single MediaFiles folders you choose. To check whole drives, scan them first in the Scan tab – MediaFiles Check then checks every volume of that scan."); }
             if Inventory.current != "": Para {
                 text: root.check-volumes == "" ? @tr("None of the volumes of the current scan is connected.") : @tr("Volumes of the current scan: {}", root.check-volumes);
                 color: root.check-volumes == "" ? Theme.warning : Theme.muted;
