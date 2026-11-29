@@ -32,7 +32,7 @@ Folder names can be anything, e.g. `1`, `Avid8.1` or `Mac Studio.1`. Every conne
 
 ## Scan
 
-The **Scan** tab comes first: its scan is the basis for the other tabs.
+The **Scan** tab comes first: its scan is the basis for the other tabs. **Checksums for Exchange** (off by default) adds the checksums only Exchange needs – they read every new media file completely, the first time that takes hours on big drives. Without them the scan is much faster; Exchange then asks for a scan with checksums.
 
 1. Scan › **Scan**: switch on the connected drives and the Avid Media Composer projects whose bins count (**Projects folder…** chooses the folder they are in), then **Scan volumes & projects**. The first scan reads the header of every media file and every bin; later ones only new or changed files and bins (a bin Media Composer saved since). After a few seconds the time left shows on the right under the bar. When it is done, the page says which scan is current.
 2. Scan › **History**: the newest 20 scans. **Load…** first checks that its volumes and projects are reachable – if not, it says which to connect. Then it makes the scan current again without scanning: back on the Scan page, its volumes and projects are switched on and the volumes show when they were scanned. **×** removes a scan (asks first); **Delete all…** asks first.

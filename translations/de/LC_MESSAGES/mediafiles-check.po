@@ -176,9 +176,6 @@ msgstr "Manifest sichern… schreibt, was dieses System hat (aus dem letzten Sca
 msgid "Scan again under Scan so that the manifest is up to date."
 msgstr "Unter Scannen erneut scannen, damit das Manifest aktuell ist."
 
-msgid "Scan this system under Scan first. The scan also writes the manifest: the list of what this system has, with checksums – the other system opens it here under Compare."
-msgstr "Scanne dieses System zuerst unter Scannen. Der Scan schreibt auch das Manifest: die Liste, was dieses System hat, mit Prüfsummen – das andere System öffnet es hier unter Vergleichen."
-
 msgid "Files copied"
 msgstr "Dateien kopiert"
 
@@ -1480,3 +1477,9 @@ msgstr "listet jede Mediendatei, sortiert Render-Dateien aus, verteilt volle Ord
 
 msgid "“Check folder…” checks single MediaFiles folders you choose. To check whole drives, scan them first in the Scan tab – MediaFiles Check then checks every volume of that scan."
 msgstr "„Ordner prüfen…“ prüft einzelne MediaFiles-Ordner, die du auswählst. Um ganze Laufwerke zu prüfen, scanne sie zuerst im Reiter Scannen – MediaFiles Check prüft dann jedes Volume dieses Scans."
+
+msgid "Scan this system under Scan first, with “Checksums for Exchange” switched on. The scan then also writes the manifest: the list of what this system has, with checksums – the other system opens it here under Compare."
+msgstr "Scanne dieses System zuerst unter Scannen, mit eingeschalteten „Prüfsummen für Austausch“. Der Scan schreibt dann auch das Manifest: die Liste dessen, was dieses System hat, mit Prüfsummen – das andere System öffnet sie hier unter Vergleichen."
+
+msgid "Only Exchange needs them. They read every new media file completely – the first time that takes hours on big drives."
+msgstr "Nur der Austausch braucht sie. Dafür wird jede neue Mediendatei komplett gelesen – beim ersten Mal dauert das auf großen Laufwerken Stunden."

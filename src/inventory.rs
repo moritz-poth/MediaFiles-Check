@@ -175,8 +175,12 @@ fn modified(m: &fs::Metadata) -> u128 {
 
 /// What `scan` reports besides the header progress.
 pub enum ScanEvent<'a> {
-    /// files listed so far on a drive (drives come one after the other)
-    Listed(&'a str, usize),
+    /// a drive's listing starts (drives come one after the other)
+    Drive(&'a Path),
+    /// an MXF folder was listed: drive, folder name, both database files present
+    Folder(&'a Path, &'a str, bool),
+    /// an MXF file was listed (`item`); `header_cached`: its header need not be read again
+    File(&'a Item, bool),
     /// listing done: headers to read per drive (drive, files, bytes) in reading order, and the cached files
     Planned(&'a [(String, usize, u64)], usize),
 }
@@ -189,10 +193,12 @@ pub enum ScanEvent<'a> {
 /// the progress and the time left).
 pub fn scan(drives: &[PathBuf], cache: Option<&Path>, events: &mut dyn FnMut(ScanEvent), progress: &(dyn Fn(usize, usize) + Sync), gate: &crate::Gate, gone: &mut HashMap<MobId, String>) -> Vec<Item> {
     let mut items = vec![];
+    // the header cache first: the listing already tells which headers are new (time left of the whole scan)
+    let mut cached: Cache = cache.and_then(|c| fs::read(c).ok()).and_then(|b| serde_json::from_slice::<Cache>(&b).ok()).filter(|c| c.version == CACHE_VERSION).unwrap_or_default();
+    cached.version = CACHE_VERSION;
     for drive in drives {
         let drive_name = drive.file_name().map_or_else(|| drive.display().to_string(), |n| n.to_string_lossy().into_owned());
-        let mut listed = 0;
-        events(ScanEvent::Listed(&drive_name, 0));
+        events(ScanEvent::Drive(drive));
         for (_, dir) in crate::folders(drive) {
             if gate.cancelled() {
                 return vec![];
@@ -203,12 +209,17 @@ pub fn scan(drives: &[PathBuf], cache: Option<&Path>, events: &mut dyn FnMut(Sca
             let db: HashMap<String, (MobId, MobId, String)> = entries.into_iter().map(|e| (key(&e.name), (e.id, e.id2, e.project))).collect();
             let Ok(rd) = fs::read_dir(&dir) else { continue };
             let mut present = std::collections::HashSet::new();
+            let mut dbs = [false; 2];
             for e in rd.flatten() {
                 // per file: a folder of thousands over a network or Mountpoint drive takes minutes (user 2026-11-28)
                 if gate.cancelled() {
                     return vec![];
                 }
                 let name = e.file_name().to_string_lossy().into_owned();
+                if let Some(i) = [PMR, crate::MDB].iter().position(|d| d.eq_ignore_ascii_case(&name)) {
+                    dbs[i] = true;
+                    continue;
+                }
                 if name.starts_with('.') || !name.to_lowercase().ends_with(".mxf") {
                     continue;
                 }
@@ -218,8 +229,6 @@ pub fn scan(drives: &[PathBuf], cache: Option<&Path>, events: &mut dyn FnMut(Sca
                 }
                 let known = db.get(&key(&name));
                 present.insert(key(&name));
-                listed += 1;
-                events(ScanEvent::Listed(&drive_name, listed));
                 items.push(Item {
                     path: e.path(),
                     drive: drive_name.clone(),
@@ -236,14 +245,16 @@ pub fn scan(drives: &[PathBuf], cache: Option<&Path>, events: &mut dyn FnMut(Sca
                     kind_from: From::Nothing,
                     used: None,
                 });
+                let it = items.last().expect("pushed above");
+                let header_cached = cached.files.get(&it.path.to_string_lossy().into_owned()).is_some_and(|(s, m, _)| *s == it.size && *m == it.modified);
+                events(ScanEvent::File(it, header_cached));
             }
+            events(ScanEvent::Folder(drive, &folder, dbs[0] && dbs[1]));
             gone.extend(names.into_iter().filter(|(k, _)| !present.contains(k)).map(|(_, v)| v));
         }
     }
     items.sort_by(|a, b| a.path.cmp(&b.path));
 
-    let mut cached: Cache = cache.and_then(|c| fs::read(c).ok()).and_then(|b| serde_json::from_slice::<Cache>(&b).ok()).filter(|c| c.version == CACHE_VERSION).unwrap_or_default();
-    cached.version = CACHE_VERSION;
     let todo: Vec<usize> = (0..items.len())
         .filter(|&i| {
             let it = &items[i];
@@ -361,6 +372,37 @@ pub fn classify(items: &mut [Item], refs: Option<&Refs>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The checksums from the central scan's listing give exactly the manifest of a listing of their own.
+    #[test]
+    fn checksums_from_the_listing_match_their_own_listing() {
+        use crate::exchange::scan as fscan;
+        let root = std::env::temp_dir().join(format!("mfc-listing-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let drive = root.join("DRIVE");
+        for (folder, files) in [("1", &["b.mxf", "a.mxf", "msmFMID.pmr", "msmMMOB.mdb"][..]), ("Kopie", &["c.mxf", ".hidden.mxf"][..]), ("Leer", &[][..])] {
+            let dir = drive.join("Avid MediaFiles/MXF").join(folder);
+            fs::create_dir_all(&dir).unwrap();
+            for f in files {
+                fs::write(dir.join(f), f.as_bytes()).unwrap();
+            }
+        }
+        let mut lister = fscan::Lister::default();
+        let mut events = |e: ScanEvent| match e {
+            ScanEvent::Drive(d) => lister.drive(d),
+            ScanEvent::File(it, _) => lister.file(it.name(), it.size, it.modified),
+            ScanEvent::Folder(_, f, db) => lister.folder(f, db),
+            ScanEvent::Planned(..) => {}
+        };
+        let mut gone = HashMap::new();
+        let items = scan(std::slice::from_ref(&drive), None, &mut events, &|_, _| {}, &crate::Gate::default(), &mut gone);
+        assert_eq!(items.len(), 3);
+        let from_listing = fscan::scan_listed(&lister.volumes, false, None, &mut |_, _, _| {}, &crate::Gate::default()).unwrap().manifest.volumes;
+        let own = fscan::scan(&[drive], false, None, &mut |_, _, _| {}, &crate::Gate::default()).unwrap().manifest.volumes;
+        assert_eq!(serde_json::to_string(&from_listing).unwrap(), serde_json::to_string(&own).unwrap());
+        assert!(from_listing[0].folders[0].has_db && !from_listing[0].folders[1].has_db);
+        fs::remove_dir_all(&root).unwrap();
+    }
 
     fn item(render: Option<bool>, id: u8) -> Item {
         Item {

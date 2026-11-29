@@ -32,7 +32,7 @@ Die Ordner dürfen beliebig heißen, z. B. `1`, `Avid8.1` oder `Mac Studio.1`. J
 
 ## Scannen
 
-Der Reiter **Scannen** kommt zuerst: Sein Scan ist die Grundlage für die anderen Reiter.
+Der Reiter **Scannen** kommt zuerst: Sein Scan ist die Grundlage für die anderen Reiter. **Prüfsummen für Austausch** (standardmäßig aus) fügt die Prüfsummen hinzu, die nur der Austausch braucht – dafür wird jede neue Mediendatei komplett gelesen, beim ersten Mal dauert das auf großen Laufwerken Stunden. Ohne sie ist der Scan viel schneller; der Austausch bittet dann um einen Scan mit Prüfsummen.
 
 1. Scannen › **Scannen**: die angeschlossenen Laufwerke und die Avid-Media-Composer-Projekte einschalten, deren Bins zählen (**Projekte Ordner…** wählt den Ordner, in dem sie liegen), dann **Volumes & Projekt scannen**. Der erste Durchlauf liest den Kopf jeder Mediendatei und jeden Bin, spätere nur neue oder geänderte Dateien und Bins (ein Bin, den Media Composer seitdem gesichert hat). Nach ein paar Sekunden steht rechts unter dem Balken die Restzeit. Danach zeigt die Seite, welcher Scan aktuell ist.
 2. Scannen › **Verlauf**: die neuesten 20 Scans. **Laden…** prüft zuerst, ob seine Volumes und Projekte erreichbar sind – sonst steht da, was angeschlossen werden muss. Dann wird der Scan ohne neuen Durchlauf wieder aktuell: zurück auf der Seite Scannen sind seine Volumes und Projekte eingeschaltet, und bei den Volumes steht, wann sie gescannt wurden. **×** entfernt einen Scan (mit Rückfrage); **Alle löschen…** fragt vorher nach.

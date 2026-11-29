@@ -176,9 +176,6 @@ msgstr "Enregistrer le manifeste… écrit ce que ce système possède (d’apr�
 msgid "Scan again under Scan so that the manifest is up to date."
 msgstr "Relancez l’analyse sous Analyser pour que le manifeste soit à jour."
 
-msgid "Scan this system under Scan first. The scan also writes the manifest: the list of what this system has, with checksums – the other system opens it here under Compare."
-msgstr "Analysez d’abord ce système sous Analyser. L’analyse écrit aussi le manifeste : la liste de ce que ce système possède, avec sommes de contrôle – l’autre système l’ouvre ici sous Comparer."
-
 msgid "Files copied"
 msgstr "Fichiers copiés"
 
@@ -1480,3 +1477,9 @@ msgstr "liste chaque fichier média, trie les fichiers de rendu, rééquilibre l
 
 msgid "“Check folder…” checks single MediaFiles folders you choose. To check whole drives, scan them first in the Scan tab – MediaFiles Check then checks every volume of that scan."
 msgstr "« Vérifier un dossier… » vérifie des dossiers MediaFiles que vous choisissez. Pour vérifier des disques entiers, analysez-les d’abord dans l’onglet Analyser – MediaFiles Check vérifie alors chaque volume de cette analyse."
+
+msgid "Scan this system under Scan first, with “Checksums for Exchange” switched on. The scan then also writes the manifest: the list of what this system has, with checksums – the other system opens it here under Compare."
+msgstr "Analysez d’abord ce poste sous Analyser, avec « Sommes de contrôle pour Échange » activé. L’analyse écrit alors aussi le manifeste : la liste de ce que ce poste possède, avec sommes de contrôle – l’autre poste l’ouvre ici sous Comparer."
+
+msgid "Only Exchange needs them. They read every new media file completely – the first time that takes hours on big drives."
+msgstr "Seul l’Échange en a besoin. Elles lisent entièrement chaque nouveau fichier média – la première fois, cela prend des heures sur de gros disques."

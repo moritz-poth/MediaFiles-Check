@@ -765,90 +765,101 @@ fn start_scan(app: &AppWindow, st: &mut InvState, drives: &[(PathBuf, bool)], pr
     st.gate = Arc::default();
     let (weak, gate, result) = (app.as_weak(), st.gate.clone(), st.result.clone());
     let checksums_label = app.get_txt_checksums().to_string();
+    let with_checksums = g.get_checksums();
     std::thread::spawn(move || {
         let progress_to = weak.clone();
-        // one time left for headers and checksums, from the speeds of earlier scans (user 2026-11-28)
-        let eta = Arc::new(Mutex::new(ScanEta::new(load_json(&speeds_path()).unwrap_or_default())));
-        let throttle = Mutex::new(None::<Instant>);
+        // ONE time left for the whole scan – listing, headers, checksums, bins – from the speeds of earlier scans
+        // (user 2026-11-28: "when can I work again")
+        let eta = Arc::new(Mutex::new(ScanEta::new(load_json(&speeds_path()).unwrap_or_default(), with_checksums, !projects.is_empty())));
         // at most 10 updates a second (the last one always)
-        let due = move |done: bool| {
-            let mut t = throttle.lock().unwrap();
-            let now = Instant::now();
-            if !done && t.is_some_and(|t| now.duration_since(t) < Duration::from_millis(100)) {
+        let due = |last: &mut Option<Instant>, now: Instant, done: bool| {
+            if !done && last.is_some_and(|t| now.duration_since(t) < Duration::from_millis(100)) {
                 return false;
             }
-            *t = Some(now);
+            *last = Some(now);
             true
         };
-        let header_eta = eta.clone();
-        let progress = move |done: usize, total: usize| {
-            if !due(done >= total) {
-                return;
-            }
-            let eta = if done >= total { -1 } else { header_eta.lock().unwrap().headers_done(Instant::now(), done) };
-            let w = progress_to.clone();
+        let show = |w: &slint::Weak<AppWindow>, value: Option<f32>, text: String, left: i32| {
+            let w = w.clone();
             let _ = slint::invoke_from_event_loop(move || {
                 if let Some(w) = w.upgrade() {
                     let g = w.global::<Inventory>();
-                    g.set_work_value(done as f32 / total.max(1) as f32);
-                    g.set_work_text(format!("{done} / {total}").into());
-                    g.set_work_eta(eta);
+                    if let Some(v) = value {
+                        g.set_work_value(v);
+                    }
+                    g.set_work_text(text.into());
+                    g.set_work_eta(left);
                 }
             });
         };
+        let header_eta = eta.clone();
+        let header_last = Mutex::new(None::<Instant>);
+        let (header_to, header_base) = (progress_to.clone(), Mutex::new(None::<usize>));
+        let progress = move |done: usize, total: usize| {
+            let now = Instant::now();
+            // the first count is the cached files: only what follows is read
+            let base = *header_base.lock().unwrap().get_or_insert(done);
+            let left = header_eta.lock().unwrap().headers_done(now, done - base);
+            if !due(&mut header_last.lock().unwrap(), now, done >= total) {
+                return;
+            }
+            show(&header_to, Some(done as f32 / total.max(1) as f32), format!("{done} / {total}"), left);
+        };
         check_access(&weak, &[chosen.clone(), projects.clone()].concat(), &gate);
         let mut gone = HashMap::new();
-        let names: Vec<String> = chosen.iter().map(|d| volume_name(d)).collect();
-        eta.lock().unwrap().listing_planned(&names);
+        // the listing, kept for the checksums (they list nothing again – user 2026-11-28: every listing took hours)
+        let mut lister = fscan::Lister::default();
+        let mut hashes: HashMap<String, (u64, u128)> = HashMap::new();
+        let hash_cache = exchange_dir().join("cache");
         let (list_eta, list_to, mut list_last) = (eta.clone(), weak.clone(), None::<Instant>);
-        let mut events = move |e: inventory::ScanEvent| match e {
-            inventory::ScanEvent::Planned(plan, cached) => list_eta.lock().unwrap().headers_planned(plan, cached),
-            inventory::ScanEvent::Listed(drive, files) => {
+        let mut events = |e: inventory::ScanEvent| match e {
+            inventory::ScanEvent::Drive(drive) => {
+                let name = volume_name(drive);
+                list_eta.lock().unwrap().drive(&name);
+                if with_checksums {
+                    hashes = fscan::known_hashes(Some(&hash_cache), &name);
+                }
+                lister.drive(drive);
+            }
+            inventory::ScanEvent::File(it, header_cached) => {
                 let now = Instant::now();
+                let name = it.name();
+                let hash_cached = !with_checksums || hashes.get(&format!("{}/{name}", it.folder)).is_some_and(|(s, m)| *s == it.size && *m == it.modified);
+                lister.file(name, it.size, it.modified);
                 let mut eta = list_eta.lock().unwrap();
-                let left = eta.listed(now, drive, files);
-                if list_last.is_some_and(|t| now.duration_since(t) < Duration::from_millis(100)) {
+                let left = eta.file(now, it.size, header_cached, hash_cached);
+                if !due(&mut list_last, now, false) {
                     return;
                 }
-                list_last = Some(now);
-                let (share, text, w) = (eta.listing_share(), format!("{drive} · {files}"), list_to.clone());
-                let _ = slint::invoke_from_event_loop(move || {
-                    if let Some(w) = w.upgrade() {
-                        let g = w.global::<Inventory>();
-                        g.set_work_text(format!("{} · {text}", w.get_txt_reading_drives().trim_end_matches('…')).into());
-                        g.set_work_value(share.unwrap_or(0.0));
-                        g.set_work_eta(left);
-                    }
-                });
+                let n = eta.listing_share();
+                drop(eta);
+                show(&list_to, Some(n.unwrap_or(0.0)), format!("{} · {}", it.drive, it.folder), left);
             }
+            inventory::ScanEvent::Folder(_, folder, has_db) => {
+                lister.folder(folder, has_db);
+            }
+            inventory::ScanEvent::Planned(..) => list_eta.lock().unwrap().listed(),
         };
         let mut items = inventory::scan(&chosen, cache_path().as_deref(), &mut events, &progress, &gate, &mut gone);
         // checksums for Exchange (user 2026-11-15: part of the one scan); only new or changed files are read
-        let manifest = (!gate.is_cancelled()).then(|| {
+        // fast scan (switch off): no checksums – Exchange then has no manifest (an older one would no longer be true)
+        let manifest = (with_checksums && !gate.is_cancelled()).then(|| {
             let (hash_to, label) = (weak.clone(), checksums_label.clone());
-            let (hash_eta, mut started, mut last) = (eta.clone(), false, None::<Instant>);
-            let r = fscan::scan(&chosen, false, Some(&exchange_dir().join("cache")), &mut |done, total, place| {
+            let (hash_eta, mut last, mut drive, mut base) = (eta.clone(), None::<Instant>, String::new(), 0u64);
+            hash_eta.lock().unwrap().hashing();
+            let r = fscan::scan_listed(&lister.volumes, false, Some(&hash_cache), &mut |done, total, place| {
                 let now = Instant::now();
-                if !started {
-                    hash_eta.lock().unwrap().hashing_planned(total);
-                    started = true;
+                // place = "<drive>/<folder>"; bytes per drive for the time left
+                let here = place.split('/').next().unwrap_or("");
+                if here != drive {
+                    drive = here.to_string();
+                    base = done;
                 }
-                // place = "<drive>/<folder>"
-                let left = hash_eta.lock().unwrap().hashed(now, place.split('/').next().unwrap_or(""), done);
-                if done < total && last.is_some_and(|t| now.duration_since(t) < Duration::from_millis(100)) {
+                let left = hash_eta.lock().unwrap().hashed(now, &drive, done - base);
+                if !due(&mut last, now, done >= total) {
                     return;
                 }
-                last = Some(now);
-                let left = if done >= total { -1 } else { left };
-                let (w, text) = (hash_to.clone(), format!("{label} · {}", shorten(place, LINE_CHARS - 30)));
-                let _ = slint::invoke_from_event_loop(move || {
-                    if let Some(w) = w.upgrade() {
-                        let g = w.global::<Inventory>();
-                        g.set_work_value(done as f32 / total.max(1) as f32);
-                        g.set_work_text(text.into());
-                        g.set_work_eta(left);
-                    }
-                });
+                show(&hash_to, Some(done as f32 / total.max(1) as f32), format!("{label} · {}", shorten(place, LINE_CHARS - 30)), left);
             }, &gate);
             match r {
                 Ok(r) => {
@@ -863,28 +874,22 @@ fn start_scan(app: &AppWindow, st: &mut InvState, drives: &[(PathBuf, bool)], pr
                 }
             }
         }).flatten();
-        if let Err(e) = save_json(&eta.lock().unwrap().speeds(), &speeds_path()) {
-            log::write(&format!("  scan speeds not saved: {e}"));
-        }
-        let bins_to = weak.clone();
+        let (bins_to, bin_eta, mut bin_last) = (weak.clone(), eta.clone(), None::<Instant>);
         let mut bin_progress = move |done: usize, total: usize, bin: &str| {
-            // every 50th bin is enough (unchanged ones come from the cache in microseconds)
-            if !done.is_multiple_of(50) {
+            let now = Instant::now();
+            let left = bin_eta.lock().unwrap().bins(now, done, total);
+            if !due(&mut bin_last, now, done >= total) {
                 return;
             }
-            let (w, bin) = (bins_to.clone(), bin.to_string());
-            let _ = slint::invoke_from_event_loop(move || {
-                if let Some(w) = w.upgrade() {
-                    let g = w.global::<Inventory>();
-                    g.set_work_value(done as f32 / total.max(1) as f32);
-                    g.set_work_text(format!("Bins {done} / {total} · {bin}").into());
-                    g.set_work_eta(-1);
-                }
-            });
+            show(&bins_to, Some(done as f32 / total.max(1) as f32), format!("Bins {done} / {total} · {bin}"), left);
         };
         // the bins are read once (unchanged ones from the cache) for both: used/unused here, missing media (Projects)
         let bins = (!projects.is_empty()).then(|| projects::read_projects(&projects, bin_cache_path().as_deref(), &mut bin_progress, &gate));
         let refs = bins.as_ref().map(projects::references_of);
+        // what was measured is true even for a cancelled scan
+        if let Err(e) = save_json(&eta.lock().unwrap().speeds(), &speeds_path()) {
+            log::write(&format!("  scan speeds not saved: {e}"));
+        }
         if gate.is_cancelled() {
             log::write("  media scan cancelled");
             let _ = slint::invoke_from_event_loop(move || weak.upgrade().into_iter().for_each(|w| w.global::<Inventory>().set_step(if had_scan { 2 } else { 0 })));
@@ -929,6 +934,9 @@ fn start_scan(app: &AppWindow, st: &mut InvState, drives: &[(PathBuf, bool)], pr
                 if let Err(e) = m.save(&manifest_path()) {
                     log::write(&format!("  manifest not saved: {e}"));
                 }
+            } else if !with_checksums {
+                log::write("  fast scan: no checksums, Exchange manifest removed");
+                let _ = fs::remove_file(manifest_path());
             }
             match inventory::save_scan(&scans_dir(), &head, &items) {
                 Ok(head) => {
@@ -1079,6 +1087,14 @@ pub fn wire(app: &AppWindow, inv: &Inv, drives: &Drives, projects: &Rc<RefCell<P
     let g = app.global::<Inventory>();
     show_drives(app, &drives.borrow());
     show_runs(app);
+    g.set_checksums(settings.borrow().checksums);
+    g.on_checksums_changed({
+        let settings = settings.clone();
+        move |on| {
+            settings.borrow_mut().checksums = on;
+            save_settings(&settings.borrow());
+        }
+    });
     g.on_prepare({
         let (ww, inv, settings) = (app.as_weak(), inv.clone(), settings.clone());
         move |k| prepare(&ww.unwrap(), &mut inv.borrow_mut(), k, settings.borrow().limit)

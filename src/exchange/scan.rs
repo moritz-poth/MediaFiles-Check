@@ -94,11 +94,116 @@ fn file_name(p: &Path) -> String {
     p.file_name().unwrap_or_default().to_string_lossy().into_owned()
 }
 
+/// A drive as the central scan listed it: its MXF folders with their files (name, size, modification date in ns).
+pub struct ListedVolume {
+    pub path: PathBuf,
+    pub folders: Vec<ListedFolder>,
+}
+
+pub struct ListedFolder {
+    pub name: String,
+    /// both database files present
+    pub has_db: bool,
+    pub files: Vec<(String, u64, u128)>,
+}
+
+/// Builds the `ListedVolume`s from the central scan's listing (drive, then its files, then their folder).
+#[derive(Default)]
+pub struct Lister {
+    pub volumes: Vec<ListedVolume>,
+    files: Vec<(String, u64, u128)>,
+}
+
+impl Lister {
+    pub fn drive(&mut self, path: &Path) {
+        self.volumes.push(ListedVolume { path: path.to_path_buf(), folders: vec![] });
+    }
+
+    pub fn file(&mut self, name: String, size: u64, mtime: u128) {
+        self.files.push((name, size, mtime));
+    }
+
+    /// The files given since the last folder belong to this one.
+    pub fn folder(&mut self, name: &str, has_db: bool) {
+        let mut files = std::mem::take(&mut self.files);
+        // in name order like a listing of our own
+        files.sort();
+        if let Some(v) = self.volumes.last_mut() {
+            v.folders.push(ListedFolder { name: name.to_string(), has_db, files });
+        }
+    }
+}
+
+/// Size and date of every file whose checksum is cached for `volume` ("folder/file"): the listing tells from them
+/// which files will be hashed (time left of the whole scan).
+pub fn known_hashes(cache_dir: Option<&Path>, volume: &str) -> HashMap<String, (u64, u128)> {
+    cache_dir
+        .map(|d| d.join(format!("{volume}.json")))
+        .and_then(|p| fs::read(p).ok())
+        .and_then(|b| serde_json::from_slice::<Cache>(&b).ok())
+        .unwrap_or_default()
+        .into_iter()
+        .map(|(k, c)| (k, (c.size, c.mtime)))
+        .collect()
+}
+
 /// Erfasst alle MXF-Dateien. Ohne `full` wird nur neu gehasht, was sich laut Größe/Änderungsdatum verändert hat;
 /// mit `full` wird alles gehasht und stille Veränderungen (Beschädigung) werden gemeldet.
 /// progress gets (bytes hashed, bytes to hash, "Volume/Ordner") – hashing is what takes the time.
 /// Cancelled through `gate`: error of kind Interrupted, no manifest (the checksums so far stay in the cache).
+/// Lists the drives itself (tests, CLI); the central scan hands over its own listing to `scan_listed`.
 pub fn scan(volumes: &[PathBuf], full: bool, cache_dir: Option<&Path>, progress: &mut dyn FnMut(u64, u64, &str), gate: &crate::Gate) -> io::Result<ScanResult> {
+    let mut warnings = vec![];
+    let mut listed = vec![];
+    for vol in volumes {
+        let mut folders = vec![];
+        for dir in entries(&mxf_dir(vol))? {
+            let folder_name = file_name(&dir);
+            if !dir.is_dir() || folder_name.starts_with('.') {
+                continue;
+            }
+            let mut folder = ListedFolder { name: folder_name.clone(), has_db: false, files: vec![] };
+            let mut db = [false; 2];
+            for path in entries(&dir)? {
+                let n = file_name(&path);
+                if n.starts_with('.') {
+                    continue;
+                }
+                if path.is_dir() {
+                    if !n.eq_ignore_ascii_case("Creating") {
+                        warnings.push(format!("{}/{folder_name}/{n}: unexpected subfolder, ignored", volume_name(vol)));
+                    }
+                    continue;
+                }
+                if let Some(i) = DB_FILES.iter().position(|d| d.eq_ignore_ascii_case(&n)) {
+                    db[i] = true;
+                    continue;
+                }
+                if !n.to_lowercase().ends_with(".mxf") {
+                    continue;
+                }
+                match fs::metadata(&path) {
+                    Ok(meta) => {
+                        let mtime = meta.modified().ok().and_then(|t| t.duration_since(UNIX_EPOCH).ok()).map_or(0, |d| d.as_nanos());
+                        folder.files.push((n, meta.len(), mtime));
+                    }
+                    Err(e) => warnings.push(format!("{}/{folder_name}/{n}: unreadable ({e})", volume_name(vol))),
+                }
+            }
+            folder.has_db = db[0] && db[1];
+            folders.push(folder);
+        }
+        listed.push(ListedVolume { path: vol.clone(), folders });
+    }
+    let mut r = scan_listed(&listed, full, cache_dir, progress, gate)?;
+    warnings.append(&mut r.warnings);
+    r.warnings = warnings;
+    Ok(r)
+}
+
+/// Checksums for drives already listed (no drive is listed again – over network and Mountpoint drives every listing
+/// took hours, user 2026-11-28). Only files not in the cache (size + date) are read.
+pub fn scan_listed(volumes: &[ListedVolume], full: bool, cache_dir: Option<&Path>, progress: &mut dyn FnMut(u64, u64, &str), gate: &crate::Gate) -> io::Result<ScanResult> {
     let mut manifest = Manifest {
         format: FORMAT.into(),
         version: 1,
@@ -110,18 +215,15 @@ pub fn scan(volumes: &[PathBuf], full: bool, cache_dir: Option<&Path>, progress:
     let cache_of = |name: &str| -> Cache {
         cache_dir.map(|d| d.join(format!("{name}.json"))).and_then(|p| fs::read(p).ok()).and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
     };
-    let is_mxf = |p: &Path| !file_name(p).starts_with('.') && file_name(p).to_lowercase().ends_with(".mxf");
-    // first only list: how many bytes need hashing, for the progress and the time left (unreadable = counted later)
+    // how many bytes need hashing, for the progress and the time left
     let mut to_hash = 0u64;
     for vol in volumes {
-        let cache = cache_of(&volume_name(vol));
-        for dir in entries(&mxf_dir(vol)).unwrap_or_default().into_iter().filter(|d| d.is_dir() && !file_name(d).starts_with('.')) {
-            for path in entries(&dir).unwrap_or_default().into_iter().filter(|p| is_mxf(p)) {
-                let Ok(meta) = fs::metadata(&path) else { continue };
-                let mtime = meta.modified().ok().and_then(|t| t.duration_since(UNIX_EPOCH).ok()).map_or(0, |d| d.as_nanos());
-                let known = cache.get(&format!("{}/{}", file_name(&dir), file_name(&path))).is_some_and(|c| c.size == meta.len() && c.mtime == mtime);
+        let cache = cache_of(&volume_name(&vol.path));
+        for f in &vol.folders {
+            for (n, size, mtime) in &f.files {
+                let known = cache.get(&format!("{}/{n}", f.name)).is_some_and(|c| c.size == *size && c.mtime == *mtime);
                 if full || !known {
-                    to_hash += meta.len();
+                    to_hash += size;
                 }
             }
         }
@@ -129,41 +231,23 @@ pub fn scan(volumes: &[PathBuf], full: bool, cache_dir: Option<&Path>, progress:
     let mut hashed = 0u64;
 
     for vol in volumes {
-        let name = volume_name(vol);
+        let name = volume_name(&vol.path);
         let cache_path = cache_dir.map(|d| d.join(format!("{name}.json")));
         let mut cache: Cache = cache_of(&name);
         let mut seen = std::collections::HashSet::new();
         let mut last_save = std::time::Instant::now();
         let mut folders = vec![];
 
-        for dir in entries(&mxf_dir(vol))? {
-            let folder_name = file_name(&dir);
-            if !dir.is_dir() || folder_name.starts_with('.') {
-                continue;
-            }
+        for f in &vol.folders {
+            let folder_name = f.name.clone();
+            let dir = mxf_dir(&vol.path).join(&folder_name);
             let place = format!("{name}/{folder_name}");
             progress(hashed, to_hash, &place);
-            let mut folder = Folder { name: folder_name.clone(), has_db: false, files: vec![] };
-            let mut db = [false; 2];
+            let mut folder = Folder { name: folder_name.clone(), has_db: f.has_db, files: vec![] };
 
-            for path in entries(&dir)? {
-                let n = file_name(&path);
-                if n.starts_with('.') {
-                    continue;
-                }
-                if path.is_dir() {
-                    if !n.eq_ignore_ascii_case("Creating") {
-                        warnings.push(format!("{name}/{folder_name}/{n}: unexpected subfolder, ignored"));
-                    }
-                    continue;
-                }
-                if let Some(i) = DB_FILES.iter().position(|d| d.eq_ignore_ascii_case(&n)) {
-                    db[i] = true;
-                    continue;
-                }
-                if !n.to_lowercase().ends_with(".mxf") {
-                    continue;
-                }
+            for (n, size, mtime) in &f.files {
+                let (n, size, mtime) = (n.clone(), *size, *mtime);
+                let path = dir.join(&n);
                 let rel = format!("{folder_name}/{n}");
                 if gate.cancelled() {
                     if let Some(p) = &cache_path {
@@ -171,15 +255,6 @@ pub fn scan(volumes: &[PathBuf], full: bool, cache_dir: Option<&Path>, progress:
                     }
                     return Err(cancelled());
                 }
-                let meta = match fs::metadata(&path) {
-                    Ok(m) => m,
-                    Err(e) => {
-                        warnings.push(format!("{name}/{rel}: unreadable ({e})"));
-                        continue;
-                    }
-                };
-                let size = meta.len();
-                let mtime = meta.modified().ok().and_then(|t| t.duration_since(UNIX_EPOCH).ok()).map_or(0, |d| d.as_nanos());
                 let cached = cache.get(&rel).filter(|c| c.size == size && c.mtime == mtime);
                 let hash = match cached {
                     Some(c) if !full => c.hash.clone(),
@@ -214,7 +289,6 @@ pub fn scan(volumes: &[PathBuf], full: bool, cache_dir: Option<&Path>, progress:
                 seen.insert(rel);
                 folder.files.push(FileEntry { name: n, size, hash, kind: Some(kind) });
             }
-            folder.has_db = db[0] && db[1];
             folders.push(folder);
             // Zwischenstand sichern: nach einem Absturz muss nur der Rest neu gehasht werden.
             if let Some(p) = &cache_path
@@ -229,7 +303,7 @@ pub fn scan(volumes: &[PathBuf], full: bool, cache_dir: Option<&Path>, progress:
             cache.retain(|k, _| seen.contains(k));
             save_cache(p, &cache)?;
         }
-        manifest.volumes.push(Volume { name, path: vol.display().to_string(), folders });
+        manifest.volumes.push(Volume { name, path: vol.path.display().to_string(), folders });
     }
     Ok(ScanResult { manifest, warnings })
 }

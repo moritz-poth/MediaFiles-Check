@@ -56,6 +56,8 @@ struct Settings {
     betas: bool,
     /// Rebalancing: at most this many MXF files per folder
     limit: usize,
+    /// the central scan also hashes for Exchange (user 2026-11-28: a fast scan without is enough for every other tab)
+    checksums: bool,
     /// not saved; shared with the threads that check and install
     update: Arc<Mutex<Update>>,
 }
@@ -148,14 +150,15 @@ fn load_settings() -> Settings {
     let tab = lines.next().and_then(|l| l.parse().ok()).filter(|t| matches!(t, 0..=2 | 4)).unwrap_or(0);
     let betas = lines.next() == Some("betas");
     let limit = lines.next().and_then(|l| l.parse().ok()).filter(|l| rebalance::LIMITS.contains(l)).unwrap_or(rebalance::DEFAULT_LIMIT);
-    Settings { language, dark, tab, betas, limit, update: Arc::default() }
+    let checksums = lines.next() == Some("checksums");
+    Settings { language, dark, tab, betas, limit, checksums, update: Arc::default() }
 }
 
 fn save_settings(s: &Settings) {
     // comfort only; if saving fails the defaults apply next time
     if let Some(p) = settings_path() {
         let _ = fs::create_dir_all(p.parent().unwrap());
-        let _ = fs::write(p, format!("{}\n{}\n{}\n{}\n{}\n", s.language, if s.dark { "dark" } else { "light" }, s.tab, if s.betas { "betas" } else { "final" }, s.limit));
+        let _ = fs::write(p, format!("{}\n{}\n{}\n{}\n{}\n{}\n", s.language, if s.dark { "dark" } else { "light" }, s.tab, if s.betas { "betas" } else { "final" }, s.limit, if s.checksums { "checksums" } else { "fast" }));
     }
 }
 

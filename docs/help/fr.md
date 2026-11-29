@@ -32,7 +32,7 @@ Les dossiers peuvent porter n’importe quel nom, p. ex. `1`, `Avid8.1` ou `Mac 
 
 ## Analyser
 
-L’onglet **Analyser** vient en premier : son analyse sert de base aux autres onglets.
+L’onglet **Analyser** vient en premier : son analyse sert de base aux autres onglets. **Sommes de contrôle pour Échange** (désactivé par défaut) ajoute les sommes de contrôle dont seul l’Échange a besoin – elles lisent entièrement chaque nouveau fichier média, la première fois cela prend des heures sur de gros disques. Sans elles, l’analyse est bien plus rapide ; l’Échange demande alors une analyse avec sommes de contrôle.
 
 1. Analyser › **Analyser** : activez les disques connectés et les projets Avid Media Composer dont les chutiers comptent (**Dossier des projets…** choisit le dossier où ils se trouvent), puis **Analyser volumes et projets**. La première analyse lit l’en-tête de chaque fichier média et chaque chutier ; les suivantes seulement les fichiers et chutiers nouveaux ou modifiés (un chutier que Media Composer a enregistré depuis). Après quelques secondes, le temps restant s’affiche à droite sous la barre. Ensuite, la page indique quelle analyse est actuelle.
 2. Analyser › **Historique** : les 20 analyses les plus récentes. **Charger…** vérifie d’abord que ses volumes et projets sont accessibles – sinon il indique quoi connecter. Ensuite l’analyse redevient actuelle sans nouvelle lecture : de retour sur la page Analyser, ses volumes et projets sont activés et les volumes indiquent quand ils ont été analysés. **×** retire une analyse (après confirmation) ; **Tout supprimer…** demande d’abord.

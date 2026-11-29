@@ -1428,7 +1428,7 @@ component ExchangePane inherits VerticalLayout {
             }
         }
         Para {
-            text: @tr("Scan this system under Scan first. The scan also writes the manifest: the list of what this system has, with checksums – the other system opens it here under Compare.");
+            text: @tr("Scan this system under Scan first, with “Checksums for Exchange” switched on. The scan then also writes the manifest: the list of what this system has, with checksums – the other system opens it here under Compare.");
         }
     }
     if Exchange.view == 1 && Exchange.has-manifest: VerticalLayout {
@@ -1799,6 +1799,9 @@ export global Inventory {
     // Pause/Abbrechen des laufenden Scans (ScanButtons)
     in-out property <bool> paused;
     in-out property <bool> cancelling;
+    // Scan mit Prüfsummen für den Austausch (gemerkt; aus = schneller Scan für alle anderen Reiter)
+    in-out property <bool> checksums;
+    callback checksums-changed(bool);
     callback pause(bool);
     callback cancel();
     in-out property <string> error;  // shown as a Note at the bottom of the window, × clears it
@@ -1998,6 +2001,33 @@ component ScanPane inherits VerticalLayout {
                 primary: true;
                 enabled: Inventory.drive-count > 0;
                 clicked => { Inventory.scan(); }
+            }
+        }
+        // schneller Scan oder mit Prüfsummen (nur der Austausch braucht sie, user 2026-11-28) – über den Listen
+        Card {
+            ToggleRow {
+                first: true;
+                toggled => { Inventory.checksums = !Inventory.checksums; Inventory.checksums-changed(Inventory.checksums); }
+                spacing: 10px;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: center;
+                    padding-top: 7px;
+                    padding-bottom: 7px;
+                    spacing: 2px;
+                    Text { text: @tr("Checksums for Exchange"); font-size: 12px; color: Theme.text; }
+                    Text {
+                        text: @tr("Only Exchange needs them. They read every new media file completely – the first time that takes hours on big drives.");
+                        font-size: 11px;
+                        wrap: word-wrap;
+                        color: Theme.muted;
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    width: 34px;
+                    Switch { on: Inventory.checksums; label: @tr("Checksums for Exchange"); toggled => { Inventory.checksums = !Inventory.checksums; Inventory.checksums-changed(Inventory.checksums); } }
+                }
             }
         }
         HorizontalLayout {
