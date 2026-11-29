@@ -6,6 +6,21 @@ use mediafiles_check::eta::ScanEta;
 use std::time::Instant;
 use mediafiles_check::inventory::{self, From, Item, Kind};
 use mediafiles_check::media_moves::{self, Action, Step};
+use std::sync::atomic::{AtomicBool, Ordering};
+
+/// The checksums of the last scan are still running in the background (user 2026-11-29: work with the scan meanwhile).
+/// Until they are done nothing may move files, rename folders or rewrite databases – the manifest would no longer
+/// match the drives – and no other scan starts or loads.
+static HASHING: AtomicBool = AtomicBool::new(false);
+
+/// Refuses (and logs) while the checksums run.
+pub(crate) fn hashing_refused() -> bool {
+    let on = HASHING.load(Ordering::SeqCst);
+    if on {
+        log::write("refused: checksums still running");
+    }
+    on
+}
 
 #[derive(Default)]
 pub struct InvState {
@@ -289,6 +304,9 @@ fn prepare(app: &AppWindow, st: &mut InvState, kind: i32, limit: usize) {
 }
 
 fn confirm(app: &AppWindow, inv: &Inv, renames: &Rc<RefCell<Renames>>) {
+    if hashing_refused() {
+        return;
+    }
     if media_composer_running() {
         app.global::<Inventory>().set_mc_running(true);
         return;
@@ -713,7 +731,7 @@ fn refresh_table(st: &mut InvState) {
     w.set_selected(chosen.len() as i32);
     w.set_selected_size(size_text(chosen.iter().map(|i| i.size).sum(), &st.lang).into());
     w.set_rows(ModelRc::new(VecModel::from(rows)));
-    w.set_view_only(st.view_only);
+    w.set_view_only(st.view_only || HASHING.load(Ordering::SeqCst));
 }
 
 /// Numbers of the overview.
@@ -748,6 +766,9 @@ fn show_overview(app: &AppWindow, st: &InvState) {
 }
 
 fn start_scan(app: &AppWindow, st: &mut InvState, drives: &[(PathBuf, bool)], projects: &[(PathBuf, bool)]) {
+    if hashing_refused() {
+        return;
+    }
     let chosen: Vec<PathBuf> = drives.iter().filter(|d| d.1).map(|d| d.0.clone()).collect();
     let projects: Vec<PathBuf> = projects.iter().filter(|p| p.1).map(|p| p.0.clone()).collect();
     log::write(&format!(
@@ -846,39 +867,6 @@ fn start_scan(app: &AppWindow, st: &mut InvState, drives: &[(PathBuf, bool)], pr
             inventory::ScanEvent::Planned(..) => list_eta.lock().unwrap().listed(),
         };
         let mut items = inventory::scan(&chosen, cache_path().as_deref(), &mut events, &progress, &gate, &mut gone);
-        // checksums for Exchange (user 2026-11-15: part of the one scan); only new or changed files are read
-        // fast scan (switch off): no checksums – Exchange then has no manifest (an older one would no longer be true)
-        let manifest = (with_checksums && !gate.is_cancelled()).then(|| {
-            let (hash_to, label) = (weak.clone(), checksums_label.clone());
-            let (hash_eta, mut last, mut drive, mut base) = (eta.clone(), None::<Instant>, String::new(), 0u64);
-            hash_eta.lock().unwrap().hashing();
-            let r = fscan::scan_listed(&lister.volumes, false, Some(&hash_cache), &mut |done, total, place| {
-                let now = Instant::now();
-                // place = "<drive>/<folder>"; bytes per drive for the time left
-                let here = place.split('/').next().unwrap_or("");
-                if here != drive {
-                    drive = here.to_string();
-                    base = done;
-                }
-                let left = hash_eta.lock().unwrap().hashed(now, &drive, done - base);
-                if !due(&mut last, now, done >= total) {
-                    return;
-                }
-                show(&hash_to, Some(done as f32 / total.max(1) as f32), format!("{label} · {}", shorten(place, LINE_CHARS - 30)), left);
-            }, &gate);
-            match r {
-                Ok(r) => {
-                    r.warnings.iter().for_each(|w| log::write(&format!("  checksum warning: {w}")));
-                    Some(r.manifest)
-                }
-                Err(e) => {
-                    if e.kind() != std::io::ErrorKind::Interrupted {
-                        log::write(&format!("  checksums failed: {e}"));
-                    }
-                    None
-                }
-            }
-        }).flatten();
         let (bins_to, bin_eta, mut bin_last) = (weak.clone(), eta.clone(), None::<Instant>);
         let mut bin_progress = move |done: usize, total: usize, bin: &str| {
             let now = Instant::now();
@@ -889,12 +877,15 @@ fn start_scan(app: &AppWindow, st: &mut InvState, drives: &[(PathBuf, bool)], pr
             show(&bins_to, Some(done as f32 / total.max(1) as f32), format!("Bins {done} / {total} · {bin}"), left);
         };
         // the bins are read once (unchanged ones from the cache) for both: used/unused here, missing media (Projects)
-        let bins = (!projects.is_empty()).then(|| projects::read_projects(&projects, bin_cache_path().as_deref(), &mut bin_progress, &gate));
+        let bins = (!projects.is_empty() && !gate.is_cancelled()).then(|| projects::read_projects(&projects, bin_cache_path().as_deref(), &mut bin_progress, &gate));
         let refs = bins.as_ref().map(projects::references_of);
         // what was measured is true even for a cancelled scan
-        if let Err(e) = save_json(&eta.lock().unwrap().speeds(), &speeds_path()) {
-            log::write(&format!("  scan speeds not saved: {e}"));
-        }
+        let save_speeds = |eta: &Mutex<ScanEta>| {
+            if let Err(e) = save_json(&eta.lock().unwrap().speeds(), &speeds_path()) {
+                log::write(&format!("  scan speeds not saved: {e}"));
+            }
+        };
+        save_speeds(&eta);
         if gate.is_cancelled() {
             log::write("  media scan cancelled");
             let _ = slint::invoke_from_event_loop(move || weak.upgrade().into_iter().for_each(|w| w.global::<Inventory>().set_step(if had_scan { 2 } else { 0 })));
@@ -923,49 +914,114 @@ fn start_scan(app: &AppWindow, st: &mut InvState, drives: &[(PathBuf, bool)], pr
             log::write(&format!("  {} clips, {} media files missing, {} to relink, {} AMA left out, {} without media left out, {} renders missing", r.clips, r.missing.len(), r.relink, r.ama, r.no_media, r.renders));
             r
         });
+        // the manifest of the scan before no longer matches this one: Exchange waits for the new checksums
+        let _ = fs::remove_file(manifest_path());
+        if !with_checksums {
+            log::write("  fast scan: no checksums, Exchange manifest removed");
+        }
         // kept for the History of scans
+        let head = inventory::ScanHead {
+            date: date.clone(),
+            drives: chosen.clone(),
+            projects: if n > 0 { projects.clone() } else { vec![] },
+            projects_read: n,
+            failed,
+            missing: (mm, mr),
+            files: items.len(),
+        };
+        let kept = match inventory::save_scan(&scans_dir(), &head, &items) {
+            Ok(head) => {
+                if let Some(l) = &lost
+                    && let Err(e) = serde_json::to_vec(l).map_err(std::io::Error::other).and_then(|d| fs::write(inventory::extra(&head, "missing"), d))
+                {
+                    log::write(&format!("  missing media not kept: {e}"));
+                }
+                Some(head)
+            }
+            Err(e) => {
+                log::write(&format!("  scan not kept: {e}"));
+                None
+            }
+        };
+        // the scan is there for every tab now; the checksums follow in the background (user 2026-11-29: hashing
+        // takes hours, everything but Exchange can be used meanwhile – only nothing may move files until it is done)
+        HASHING.store(with_checksums, Ordering::SeqCst);
+        *result.lock().unwrap() = Some((items, n, failed, mm, mr, lost));
         {
-            let head = inventory::ScanHead {
-                date: date.clone(),
-                drives: chosen.clone(),
-                projects: if n > 0 { projects.clone() } else { vec![] },
-                projects_read: n,
-                failed,
-                missing: (mm, mr),
-                files: items.len(),
-            };
-            if let Some(m) = &manifest {
+            let weak = weak.clone();
+            let _ = slint::invoke_from_event_loop(move || {
+                if let Some(w) = weak.upgrade() {
+                    SCANNED.with(|s| *s.borrow_mut() = (date.clone(), chosen));
+                    let g = w.global::<Inventory>();
+                    g.set_hashing(with_checksums);
+                    g.set_hash_cancelling(false);
+                    g.set_hash_value(0.0);
+                    g.set_hash_text(w.get_txt_checksums());
+                    g.set_hash_eta(0);
+                    g.set_current(date.into());
+                    g.invoke_scanned();
+                }
+            });
+        }
+        if !with_checksums {
+            return;
+        }
+
+        // checksums for Exchange (user 2026-11-15: part of the one scan); only new or changed files are read
+        let show_hash = |w: &slint::Weak<AppWindow>, value: f32, text: String, left: i32| {
+            let w = w.clone();
+            let _ = slint::invoke_from_event_loop(move || {
+                if let Some(w) = w.upgrade() {
+                    let g = w.global::<Inventory>();
+                    g.set_hash_value(value);
+                    g.set_hash_text(text.into());
+                    g.set_hash_eta(left);
+                }
+            });
+        };
+        let (hash_to, label) = (weak.clone(), checksums_label.clone());
+        let (hash_eta, mut last, mut drive, mut base) = (eta.clone(), None::<Instant>, String::new(), 0u64);
+        hash_eta.lock().unwrap().hashing();
+        let r = fscan::scan_listed(&lister.volumes, false, Some(&hash_cache), &mut |done, total, place| {
+            let now = Instant::now();
+            // place = "<drive>/<folder>"; bytes per drive for the time left
+            let here = place.split('/').next().unwrap_or("");
+            if here != drive {
+                drive = here.to_string();
+                base = done;
+            }
+            let left = hash_eta.lock().unwrap().hashed(now, &drive, done - base);
+            if !due(&mut last, now, done >= total) {
+                return;
+            }
+            show_hash(&hash_to, done as f32 / total.max(1) as f32, format!("{label} · {}", shorten(place, LINE_CHARS - 30)), left);
+        }, &gate);
+        save_speeds(&eta);
+        match r {
+            Ok(r) => {
+                r.warnings.iter().for_each(|w| log::write(&format!("  checksum warning: {w}")));
                 let _ = fs::create_dir_all(exchange_dir());
-                if let Err(e) = m.save(&manifest_path()) {
+                if let Err(e) = r.manifest.save(&manifest_path()) {
                     log::write(&format!("  manifest not saved: {e}"));
                 }
-            } else if !with_checksums {
-                log::write("  fast scan: no checksums, Exchange manifest removed");
-                let _ = fs::remove_file(manifest_path());
-            }
-            match inventory::save_scan(&scans_dir(), &head, &items) {
-                Ok(head) => {
-                    // Load (History) puts it back as Exchange's manifest
-                    if let Some(m) = &manifest
-                        && let Err(e) = m.save(&inventory::extra(&head, "manifest"))
-                    {
-                        log::write(&format!("  manifest not kept: {e}"));
-                    }
-                    if let Some(l) = &lost
-                        && let Err(e) = serde_json::to_vec(l).map_err(std::io::Error::other).and_then(|d| fs::write(inventory::extra(&head, "missing"), d))
-                    {
-                        log::write(&format!("  missing media not kept: {e}"));
-                    }
+                // Load (History) puts it back as Exchange's manifest – unless that scan was deleted meanwhile
+                if let Some(head) = kept.filter(|h| h.is_file())
+                    && let Err(e) = r.manifest.save(&inventory::extra(&head, "manifest"))
+                {
+                    log::write(&format!("  manifest not kept: {e}"));
                 }
-                Err(e) => log::write(&format!("  scan not kept: {e}")),
+                log::write("  checksums done");
             }
+            // cancelled: what was hashed stays in the cache, this scan has no manifest (the next scan goes on)
+            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => log::write("  checksums cancelled"),
+            Err(e) => log::write(&format!("  checksums failed: {e}")),
         }
-        *result.lock().unwrap() = Some((items, n, failed, mm, mr, lost));
+        HASHING.store(false, Ordering::SeqCst);
         let _ = slint::invoke_from_event_loop(move || {
             if let Some(w) = weak.upgrade() {
-                SCANNED.with(|s| *s.borrow_mut() = (date.clone(), chosen));
-                w.global::<Inventory>().set_current(date.into());
-                w.global::<Inventory>().invoke_scanned();
+                let g = w.global::<Inventory>();
+                g.set_hashing(false);
+                g.invoke_hashed();
             }
         });
     });
@@ -1242,6 +1298,15 @@ pub fn wire(app: &AppWindow, inv: &Inv, drives: &Drives, projects: &Rc<RefCell<P
             show_scans(&app);
         }
     });
+    // checksums done (or cancelled): Exchange gets its manifest, the actions are unlocked
+    g.on_hashed({
+        let (ww, inv, drives) = (app.as_weak(), inv.clone(), drives.clone());
+        move || {
+            let app = ww.unwrap();
+            show_volumes(&app, &drives.borrow());
+            refresh_table(&mut inv.borrow_mut());
+        }
+    });
     g.on_ask_load({
         let ww = app.as_weak();
         move |i| {
@@ -1256,6 +1321,9 @@ pub fn wire(app: &AppWindow, inv: &Inv, drives: &Drives, projects: &Rc<RefCell<P
         let (ww, inv, drives, projects) = (app.as_weak(), inv.clone(), drives.clone(), projects.clone());
         move |i, view_only| {
             let app = ww.unwrap();
+            if hashing_refused() {
+                return;
+            }
             let Some((path, head)) = inventory::list_scans(&scans_dir()).into_iter().nth(i as usize) else { return };
             // connected in the meantime or not: checked again (look only: loaded anyway, the actions stay locked)
             let missing = unreachable(&head);

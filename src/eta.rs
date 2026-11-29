@@ -1,7 +1,8 @@
-//! Time left of the central scan (user 2026-11-28): ONE time for the whole scan – when can I work again – not one
-//! per phase, and calm instead of following the last seconds.
+//! Time left of the central scan (user 2026-11-28): ONE time until I can work again – not one per phase – and calm
+//! instead of following the last seconds.
 //!
-//! - Phases: listing → headers → checksums (only with "Checksums for Exchange") → bins.
+//! - Phases: listing → headers → bins, then the scan is there for every tab; the checksums (only with "Checksums for
+//!   Exchange") follow in the background with a time of their own (user 2026-11-29: work while they run).
 //! - The listing already tells the later work: for every file whether its header and its checksum are cached. For the
 //!   part of a drive not listed yet, the drive's file count from the last scan and the share found so far stand in.
 //! - Every drive's speeds (listing, headers, hashing) and the time of the bins are remembered from earlier scans
@@ -102,8 +103,8 @@ enum Phase {
     #[default]
     Listing,
     Headers,
-    Hashing,
     Bins,
+    Hashing,
 }
 
 #[derive(Default)]
@@ -204,10 +205,12 @@ impl ScanEta {
         self.show(now)
     }
 
-    /// Hashing starts.
+    /// Hashing starts (the scan is there now): from here on the time left is the checksums' own.
     pub fn hashing(&mut self) {
         self.phase = Phase::Hashing;
         self.last = None;
+        self.shown = None;
+        self.off_since = None;
     }
 
     /// Bytes hashed so far on `drive`.
@@ -305,11 +308,11 @@ impl ScanEta {
                 secs += headers_left / self.speed(i, 1, r.headers).unwrap_or(FIRST_HEADERS);
             }
             let bytes_left = (bytes - d.hash.done).max(0.0);
-            if self.checksums && bytes_left > 0.0 {
+            if self.checksums && self.phase == Phase::Hashing && bytes_left > 0.0 {
                 secs += bytes_left / self.speed(i, 2, r.bytes).unwrap_or(FIRST_BYTES);
             }
         }
-        if self.projects {
+        if self.projects && self.phase != Phase::Hashing {
             let left = if self.bins.1 > 0.0 { 1.0 - self.bins.0 / self.bins.1 } else { 1.0 };
             let per_bin = (self.bins.0 >= 50.0 && self.bins.2 > 0.0).then(|| self.bins.2 / self.bins.0);
             secs += match per_bin {
@@ -374,14 +377,24 @@ mod tests {
     }
 
     #[test]
-    fn one_time_for_every_phase_from_the_first_file() {
+    fn one_time_until_work_then_one_for_the_checksums() {
         let t = Instant::now();
         let mut e = ScanEta::new(known(), true, true);
         e.drive("A");
         // first file: new header, 10 MB to hash; the share stands for the whole drive:
-        // listing 999 / 100 = 10 s, headers 1000 / 10 = 100 s, hashing 10 GB / 1 MB/s = 10000 s, bins 30 s
+        // listing 999 / 100 = 10 s, headers 1000 / 10 = 100 s, bins 30 s – the checksums come after
         let first = e.file(t, 10_000_000, false, false);
-        assert!((10_130..=10_142).contains(&first), "{first}");
+        assert!((130..=142).contains(&first), "{first}");
+        for i in 1..1000 {
+            e.file(at(t, i * 10), 10_000_000, false, false);
+        }
+        e.listed();
+        e.headers_done(at(t, 10_000), 1000);
+        e.bins(at(t, 10_100), 10, 10);
+        // 10 GB at 1 MB/s; listing, headers and bins are done and count no more
+        e.hashing();
+        let left = e.hashed(at(t, 10_200), "A", 0);
+        assert!((9_990..=10_010).contains(&left), "{left}");
     }
 
     #[test]

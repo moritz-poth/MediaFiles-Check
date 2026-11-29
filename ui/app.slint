@@ -433,13 +433,13 @@ component RunItem inherits CardRow {
             if !root.db-done && root.can-rewrite: CheckButton {
                 text: @tr("Rewrite databases");
                 small: true;
-                enabled: !root.mc-running && !root.blocked;
+                enabled: !root.mc-running && !root.blocked && !Inventory.hashing;
                 clicked => { root.db(); }
             }
             CheckButton {
                 text: @tr("Undo");
                 small: true;
-                enabled: !root.mc-running;
+                enabled: !root.mc-running && !Inventory.hashing;
                 clicked => { root.undo(); }
             }
         }
@@ -979,6 +979,22 @@ component ScanButtons inherits HorizontalLayout {
     }
 }
 
+// Prüfsummen im Hintergrund: Fortschritt, Restzeit, Abbrechen (Scannen und Austausch)
+component HashingStrip inherits VerticalLayout {
+    spacing: 10px;
+    ProgressBar { value: Inventory.hash-value; }
+    WorkLine { text: Inventory.hash-text; eta: Inventory.hash-eta; }
+    HorizontalLayout {
+        alignment: end;
+        CheckButton {
+            text: Inventory.hash-cancelling ? @tr("Cancelling…") : @tr("Stop checksums");
+            small: true;
+            enabled: !Inventory.hash-cancelling;
+            clicked => { Inventory.hash-cancelling = true; Inventory.cancel(); }
+        }
+    }
+}
+
 // „macOS lässt … nicht lesen“ mit Knopf zum erneuten Anfragen (überall, wo ein Scan startet)
 component AccessNote inherits VerticalLayout {
     spacing: 8px;
@@ -1417,7 +1433,17 @@ component ExchangePane inherits VerticalLayout {
     property <bool> show-busy: Exchange.busy && (Exchange.work-kind == 0 ? Exchange.view == 2 : Exchange.view == 3);
 
     // ── Vergleichen ──
-    if Exchange.view == 1 && !Exchange.has-manifest: VerticalLayout {
+    if Exchange.view == 1 && !Exchange.has-manifest && Inventory.hashing: VerticalLayout {
+        spacing: 14px;
+        PageHead {
+            title: @tr("Checksums are running…");
+        }
+        Para {
+            text: @tr("The scan is done; the checksums for the manifest are still being read. Exchange can start when they are done – the other tabs already work with the scan.");
+        }
+        HashingStrip { }
+    }
+    if Exchange.view == 1 && !Exchange.has-manifest && !Inventory.hashing: VerticalLayout {
         spacing: 14px;
         PageHead {
             title: @tr("No scan yet");
@@ -1450,7 +1476,7 @@ component ExchangePane inherits VerticalLayout {
             if Exchange.has-compare: CheckButton {
                 text: @tr("Collect…");
                 primary: true;
-                enabled: Exchange.copy-files > 0 && !Exchange.busy && !Inventory.view-only;
+                enabled: Exchange.copy-files > 0 && !Exchange.busy && !Inventory.locked;
                 clicked => { Exchange.collect(); }
             }
         }
@@ -1602,7 +1628,7 @@ component ExchangePane inherits VerticalLayout {
             if Exchange.has-delivery: CheckButton {
                 text: @tr("Verify & import");
                 primary: true;
-                enabled: Exchange.can-import && !Exchange.busy;
+                enabled: Exchange.can-import && !Exchange.busy && !Inventory.hashing;
                 clicked => { Exchange.start-import(); }
             }
         }
@@ -1861,6 +1887,15 @@ export global Inventory {
     callback load-scan(int, bool);
     // the current scan was loaded without its volumes: nothing that touches the drives runs
     in property <bool> view-only;
+    // the scan is there, its checksums for Exchange still run in the background (user 2026-11-29: work meanwhile);
+    // until they are done nothing moves files or renames folders, and no other scan starts
+    in property <bool> hashing;
+    in property <float> hash-value;
+    in property <string> hash-text;
+    in property <int> hash-eta: -1;
+    in-out property <bool> hash-cancelling;
+    callback hashed();
+    out property <bool> locked: view-only || hashing;
     // Medien eines Bins: Name (leer = liest noch), nicht gefundene Dateien, Ziel-Laufwerke und Ziel,
     // Modus (0 kopieren, 1 verschieben), Render-Dateien mitnehmen
     in property <string> bin-name;
@@ -2002,7 +2037,7 @@ component ScanPane inherits VerticalLayout {
             CheckButton {
                 text: @tr("Scan volumes & projects");
                 primary: true;
-                enabled: Inventory.drive-count > 0;
+                enabled: Inventory.drive-count > 0 && !Inventory.hashing;
                 clicked => { Inventory.scan(); }
             }
         }
@@ -2120,7 +2155,8 @@ component ScanPane inherits VerticalLayout {
                 }
             }
         }
-        Para {
+        // while the checksums run their progress takes this place (the lists keep their room)
+        if !Inventory.hashing: Para {
             text: @tr("Lists every media file on the switched-on drives with its clip, codec and size, and sorts out render files. A file the switched-on projects do not use is unused – media of other projects on the same drives would count as unused too. Nothing is changed.");
         }
         if Access.denied != "": AccessNote { }
@@ -2128,6 +2164,11 @@ component ScanPane inherits VerticalLayout {
             text: @tr("Current scan: {} · {n} file" | "Current scan: {} · {n} files" % Inventory.files, Inventory.current) + " – " + (Inventory.view-only ? @tr("look only, its volumes are not connected.") : @tr("every tab works with it."));
             color: Theme.text;
         }
+        if Inventory.step == 2 && Inventory.hashing: Para {
+            text: @tr("The checksums for Exchange are still running. Every other tab already works with the scan; only what moves files or renames folders waits until they are done.");
+            color: Theme.muted;
+        }
+        if Inventory.step == 2 && Inventory.hashing: HashingStrip { }
     }
 
     // ── liest ──
@@ -2228,6 +2269,7 @@ component ScanPane inherits VerticalLayout {
                             CheckButton {
                                 text: @tr("Load…");
                                 small: true;
+                                enabled: !Inventory.hashing;
                                 clicked => { Inventory.ask-load(i); }
                             }
                         }
@@ -2608,7 +2650,7 @@ ScrollBox {
             CheckButton {
                 text: @tr("Start");
                 primary: true;
-                enabled: !Inventory.mc-running && !Inventory.renames-pending;
+                enabled: !Inventory.mc-running && !Inventory.renames-pending && !Inventory.hashing;
                 clicked => { Inventory.db(-1); }
             }
         }
@@ -2814,7 +2856,7 @@ export component AppWindow inherits CheckWindow {
     }
     property <int> runs-open: root.rebalance-pending + root.dup-pending;
     property <[SideStep]> steps: root.tab == 0 ? [
-            { name: @tr("Compare"), status: Exchange.has-compare ? Exchange.remote-name : "", enabled: true },
+            { name: @tr("Compare"), status: Inventory.hashing && !Exchange.has-manifest ? @tr("checksums…") : Exchange.has-compare ? Exchange.remote-name : "", enabled: true },
             { name: @tr("Collect"), status: Exchange.busy && Exchange.work-kind == 0 ? @tr("collecting…") : Exchange.result-kind == 0 ? @tr("delivery ready") : "", enabled: true },
             { name: @tr("Import"), status: Exchange.busy && Exchange.work-kind > 0 ? @tr("importing…") : Exchange.has-delivery ? Exchange.delivery-from : "", enabled: true },
             { name: @tr("Tasks"), status: Tasks.open.length == 0 ? "" : @tr("{n} open" | "{n} open" % Tasks.open.length), enabled: true },
@@ -3177,38 +3219,38 @@ ScrollBox {
                 first: true;
                 text: @tr("Move render files into folders of their own");
                 button: @tr("Preview…");
-                enabled: Inventory.step == 2 && !Inventory.view-only && Inventory.counts[6] > 0;
+                enabled: Inventory.step == 2 && !Inventory.locked && Inventory.counts[6] > 0;
                 clicked => { Inventory.prepare(1); }
             }
             ActionRow {
                 text: @tr("Separate render files from the other media files");
                 button: @tr("Preview…");
-                enabled: Inventory.step == 2 && !Inventory.view-only && Inventory.drive-names.length > 1;
+                enabled: Inventory.step == 2 && !Inventory.locked && Inventory.drive-names.length > 1;
                 clicked => { Inventory.prepare(2); }
             }
             ActionRow {
                 text: @tr("Collect the media of a bin");
                 button: @tr("Choose bin…");
-                enabled: Inventory.step == 2 && !Inventory.view-only;
+                enabled: Inventory.step == 2 && !Inventory.locked;
                 clicked => { Inventory.choose-bin(); }
             }
             ActionRow {
                 text: @tr("Set aside render files and media not linked in the current project");
                 button: @tr("Preview…");
-                enabled: Inventory.step == 2 && !Inventory.view-only && (Inventory.counts[6] > 0 || Inventory.counts[2] + Inventory.counts[3] > 0);
+                enabled: Inventory.step == 2 && !Inventory.locked && (Inventory.counts[6] > 0 || Inventory.counts[2] + Inventory.counts[3] > 0);
                 clicked => { Inventory.prepare(0); }
             }
             // Duplikate aus dem Scan (Dateien + IDs), Rebalancing liest die Laufwerke selbst (plant vom aktuellen Stand)
             ActionRow {
                 text: @tr("Set aside duplicate media files");
                 button: @tr("Find duplicates…");
-                enabled: Inventory.step == 2 && !Inventory.view-only && !root.work-busy;
+                enabled: Inventory.step == 2 && !Inventory.locked && !root.work-busy;
                 clicked => { root.find-dups(); }
             }
             ActionRow {
                 text: @tr("Split MXF folders with more than {} files", Shared.limit);
                 button: @tr("Find folders…");
-                enabled: root.selected-count > 0 && !root.work-busy && !Inventory.view-only;
+                enabled: root.selected-count > 0 && !root.work-busy && !Inventory.locked;
                 clicked => { root.find-full(); }
             }
             }
@@ -3235,7 +3277,7 @@ ScrollBox {
                     CheckButton {
                         text: @tr("Set old databases aside");
                         small: true;
-                        enabled: !root.mc-running && root.renamed.length == 0 && !root.work-busy;
+                        enabled: !root.mc-running && root.renamed.length == 0 && !root.work-busy && !Inventory.hashing;
                         clicked => { root.rewrite-all(); }
                     }
                 }
@@ -3304,7 +3346,7 @@ ScrollBox {
                     alignment: start;
                     CheckButton {
                         text: @tr("Rename for Media Composer…");
-                        enabled: root.renamed.length == 0;
+                        enabled: root.renamed.length == 0 && !Inventory.hashing;
                         clicked => { root.show-rename(); }
                     }
                 }
@@ -3325,7 +3367,7 @@ ScrollBox {
                 CheckButton {
                     text: @tr("Rename");
                     primary: true;
-                    enabled: !root.mc-running && root.renamed.length == 0;
+                    enabled: !root.mc-running && root.renamed.length == 0 && !Inventory.hashing;
                     clicked => { root.rename(); }
                 }
             }
@@ -3382,7 +3424,7 @@ ScrollBox {
                 CheckButton {
                     text: @tr("Rename back ({})", root.back-count);
                     primary: true;
-                    enabled: root.back-count > 0 && !root.mc-running;
+                    enabled: root.back-count > 0 && !root.mc-running && !Inventory.hashing;
                     clicked => { root.back-confirm(root.back-choice); }
                 }
             }
@@ -3460,7 +3502,7 @@ ScrollBox {
                 if root.rebalance-rows.length > 0: CheckButton {
                     text: @tr("Rebalance");
                     primary: true;
-                    enabled: !root.mc-running && root.rebalance-selected > 0 && !root.work-busy;
+                    enabled: !root.mc-running && root.rebalance-selected > 0 && !root.work-busy && !Inventory.hashing;
                     clicked => { root.rebalance(); }
                 }
             }
@@ -3628,7 +3670,7 @@ ScrollBox {
                 if root.dup-groups.length > 0: CheckButton {
                     text: @tr("Set aside");
                     primary: true;
-                    enabled: !root.mc-running && root.dup-selected > 0 && !root.work-busy;
+                    enabled: !root.mc-running && root.dup-selected > 0 && !root.work-busy && !Inventory.hashing;
                     clicked => { root.set-aside-dups(); }
                 }
             }
@@ -3857,6 +3899,18 @@ FillScroll {
             else if root.tab == 2 { Projects.error = ""; }
             else { Inventory.error = ""; }
         }
+    }
+    // Prüfsummen im Hintergrund: Hinweis auf den Reitern, die damit schon arbeiten (Fortschritt unter Scannen/Austausch)
+    property <bool> hashing-note-closed;
+    property <bool> hashing: Inventory.hashing;
+    changed hashing => { if !self.hashing { self.hashing-note-closed = false; } }
+    if root.hashing && !root.hashing-note-closed && root.tab-error == "" && (root.tab == 1 || root.tab == 2 || root.tab == 5): Note {
+        x: (root.width - self.width) / 2;
+        y: root.height - self.height - 24px - (root.update-shown ? update-card.height + 10px : 0);
+        message: @tr("The checksums for Exchange are still running in the background (progress under Scan). Until they are done, nothing that moves files or renames folders can start.");
+        kind: 1;
+        window-width: root.width;
+        close => { root.hashing-note-closed = true; }
     }
 
     // ── Frage (Löschen bestätigen, weiterer Ort beim Sammeln …) ──

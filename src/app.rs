@@ -596,8 +596,14 @@ fn work_progress(weak: slint::Weak<AppWindow>) -> impl FnMut(usize, usize, &str)
     }
 }
 
-/// A run is going: its thread saves the journals itself, so nothing else may write them now (shows the run instead).
+/// A run is going or the checksums still run in the background: everything that asks this moves files, renames
+/// folders or rewrites databases.
 fn run_going(app: &AppWindow) -> bool {
+    inventory_ui::hashing_refused() || work_going(app)
+}
+
+/// A run is going: its thread saves the journals itself, so nothing else may write them now (shows the run instead).
+fn work_going(app: &AppWindow) -> bool {
     let busy = WORK_BUSY.load(std::sync::atomic::Ordering::SeqCst);
     if busy {
         log::write("refused: a run is going");
@@ -2155,6 +2161,9 @@ fn ask_next(app: &AppWindow, rebal: &Rc<RefCell<Rebal>>, settings: &Rc<RefCell<S
 
 /// Lays out the ticked groups anew (fresh from the drive, with the new names) and moves the files.
 fn start_rebalance(app: &AppWindow, rebal: &Rc<RefCell<Rebal>>, limit: usize, renames: &Rc<RefCell<Renames>>) {
+    if inventory_ui::hashing_refused() {
+        return;
+    }
     if media_composer_running() {
         app.set_mc_running(true);
         app.set_page(Page::Rebalance);
@@ -2924,6 +2933,9 @@ fn wire_maintain(app: &AppWindow, drives: &Drives, settings: &Rc<RefCell<Setting
         let (weak, dups, renames) = (app.as_weak(), dups.clone(), renames.clone());
         move || {
             let app = weak.unwrap();
+            if inventory_ui::hashing_refused() {
+                return;
+            }
             if media_composer_running() {
                 app.set_mc_running(true);
                 return;
@@ -2993,7 +3005,7 @@ fn wire_maintain(app: &AppWindow, drives: &Drives, settings: &Rc<RefCell<Setting
         let weak = app.as_weak();
         move |kind, index| {
             let app = weak.unwrap();
-            if run_going(&app) {
+            if work_going(&app) {
                 return;
             }
             // × and "Delete all…" both ask first (user 2026-11-16)
@@ -3026,7 +3038,7 @@ fn wire_maintain(app: &AppWindow, drives: &Drives, settings: &Rc<RefCell<Setting
                 };
                 sure_delete(&app, &q, move |app| {
                     // a run may have started while the question was open
-                    if run_going(app) {
+                    if work_going(app) {
                         return;
                     }
                     if let Err(e) = forget_runs(kind, index) {
@@ -3725,6 +3737,9 @@ fn main() -> Result<(), slint::PlatformError> {
         let (weak, renames) = (app.as_weak(), renames.clone());
         move || {
             let app = weak.unwrap();
+            if inventory_ui::hashing_refused() {
+                return;
+            }
             if media_composer_running() {
                 app.set_mc_running(true);
                 return;
