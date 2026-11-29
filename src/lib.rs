@@ -449,7 +449,7 @@ pub fn find_volumes() -> Vec<PathBuf> {
     } else {
         fs::read_dir("/Volumes").map(|rd| rd.flatten().map(|e| e.path()).collect()).unwrap_or_default()
     };
-    // test lab (scripts/testlab.sh): only these drive names, so tests never see real drives
+    // test lab (scripts/lab.sh): only these drive names, so tests never see real drives
     let only: Option<Vec<String>> = std::env::var("MFC_LAB_DRIVES").ok().map(|v| v.split(',').map(str::to_string).collect());
     let mut found: Vec<PathBuf> = candidates
         .into_iter()

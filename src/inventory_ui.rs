@@ -40,6 +40,8 @@ pub struct InvState {
     done: Option<media_moves::Run>,
     /// rebalancing limit (Settings) for the table filter "Full folders"
     limit: usize,
+    /// the current scan was loaded without its volumes (look only)
+    view_only: bool,
 }
 
 /// Folders never set aside from (one path per line), remembered across launches.
@@ -711,6 +713,7 @@ fn refresh_table(st: &mut InvState) {
     w.set_selected(chosen.len() as i32);
     w.set_selected_size(size_text(chosen.iter().map(|i| i.size).sum(), &st.lang).into());
     w.set_rows(ModelRc::new(VecModel::from(rows)));
+    w.set_view_only(st.view_only);
 }
 
 /// Numbers of the overview.
@@ -760,6 +763,8 @@ fn start_scan(app: &AppWindow, st: &mut InvState, drives: &[(PathBuf, bool)], pr
     g.set_step(1);
     g.set_paused(false);
     g.set_cancelling(false);
+    g.set_view_only(false);
+    st.view_only = false;
     // cancelled: back to the scan that was there before (not to "no scan")
     let had_scan = !st.items.is_empty();
     st.gate = Arc::default();
@@ -1249,20 +1254,24 @@ pub fn wire(app: &AppWindow, inv: &Inv, drives: &Drives, projects: &Rc<RefCell<P
     });
     g.on_load_scan({
         let (ww, inv, drives, projects) = (app.as_weak(), inv.clone(), drives.clone(), projects.clone());
-        move |i| {
+        move |i, view_only| {
             let app = ww.unwrap();
             let Some((path, head)) = inventory::list_scans(&scans_dir()).into_iter().nth(i as usize) else { return };
-            // connected in the meantime or not: checked again
+            // connected in the meantime or not: checked again (look only: loaded anyway, the actions stay locked)
             let missing = unreachable(&head);
-            if !missing.is_empty() {
+            if !view_only && !missing.is_empty() {
                 app.global::<Inventory>().set_load_missing(missing.join(", ").into());
                 return;
             }
             match inventory::load_scan(&path, cache_path().as_deref()) {
                 Ok(items) => {
                     log::write(&format!("media scan loaded: {} ({} files)", head.date, items.len()));
-                    // the volumes and projects of that scan switched on, everything else off
-                    {
+                    let view_only = view_only && !missing.is_empty();
+                    app.global::<Inventory>().set_view_only(view_only);
+                    inv.borrow_mut().view_only = view_only;
+                    // the volumes and projects of that scan switched on, everything else off (look only: the
+                    // switches of the connected drives stay as they are)
+                    if !view_only {
                         let mut d = drives.borrow_mut();
                         for x in d.iter_mut() {
                             x.1 = head.drives.contains(&x.0);
@@ -1270,7 +1279,7 @@ pub fn wire(app: &AppWindow, inv: &Inv, drives: &Drives, projects: &Rc<RefCell<P
                         save_drives_off(&d);
                     }
                     if let Some(folder) = head.projects.first().and_then(|p| p.parent()) {
-                        if let Some(f) = projects_folder_file() {
+                        if let Some(f) = projects_folder_file().filter(|_| folder.is_dir()) {
                             let _ = fs::write(f, folder.display().to_string());
                         }
                         let mut st = projects.borrow_mut();

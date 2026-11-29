@@ -1450,7 +1450,7 @@ component ExchangePane inherits VerticalLayout {
             if Exchange.has-compare: CheckButton {
                 text: @tr("Collect…");
                 primary: true;
-                enabled: Exchange.copy-files > 0 && !Exchange.busy;
+                enabled: Exchange.copy-files > 0 && !Exchange.busy && !Inventory.view-only;
                 clicked => { Exchange.collect(); }
             }
         }
@@ -1857,7 +1857,10 @@ export global Inventory {
     // die letzten Scans (name = Datum, detail = Umfang); load-ask = Scan, der gerade bestätigt wird (-1 keiner)
     in property <[FolderRow]> scans;
     in-out property <int> load-ask: -1;
-    callback load-scan(int);
+    // view-only: load although its volumes are not connected (look at real data on the road, user 2026-11-29)
+    callback load-scan(int, bool);
+    // the current scan was loaded without its volumes: nothing that touches the drives runs
+    in property <bool> view-only;
     // Medien eines Bins: Name (leer = liest noch), nicht gefundene Dateien, Ziel-Laufwerke und Ziel,
     // Modus (0 kopieren, 1 verschieben), Render-Dateien mitnehmen
     in property <string> bin-name;
@@ -2122,7 +2125,7 @@ component ScanPane inherits VerticalLayout {
         }
         if Access.denied != "": AccessNote { }
         if Inventory.step == 2 && Inventory.current != "": Para {
-            text: @tr("Current scan: {} · {n} file" | "Current scan: {} · {n} files" % Inventory.files, Inventory.current) + " – " + @tr("every tab works with it.");
+            text: @tr("Current scan: {} · {n} file" | "Current scan: {} · {n} files" % Inventory.files, Inventory.current) + " – " + (Inventory.view-only ? @tr("look only, its volumes are not connected.") : @tr("every tab works with it."));
             color: Theme.text;
         }
     }
@@ -2241,7 +2244,7 @@ component ScanPane inherits VerticalLayout {
                             if Inventory.load-missing != "": HorizontalLayout {
                                 Text {
                                     width: Metrics.content-width - 72px;
-                                    text: @tr("Connect these first, then load again: {}", Inventory.load-missing);
+                                    text: @tr("Not connected: {}. You can still look at the scan – actions that change the drives stay locked until they are connected and the scan is loaded again.", Inventory.load-missing);
                                     wrap: word-wrap;
                                     font-size: 12px;
                                     color: Theme.warning;
@@ -2249,8 +2252,10 @@ component ScanPane inherits VerticalLayout {
                                 Rectangle { }
                             }
                             if Inventory.load-missing != "": HorizontalLayout {
+                                spacing: 8px;
                                 alignment: end;
-                                CheckButton { text: @tr("OK"); small: true; primary: true; clicked => { Inventory.load-ask = -1; } }
+                                CheckButton { text: @tr("Cancel"); small: true; clicked => { Inventory.load-ask = -1; } }
+                                CheckButton { text: @tr("Look only"); small: true; primary: true; clicked => { Inventory.load-scan(i, true); } }
                             }
                             // Füller: feste Textbreite würde sonst die ganze Zeile schmal halten
                             if Inventory.load-missing == "": HorizontalLayout {
@@ -2267,7 +2272,7 @@ component ScanPane inherits VerticalLayout {
                                 spacing: 8px;
                                 alignment: end;
                                 CheckButton { text: @tr("Cancel"); small: true; clicked => { Inventory.load-ask = -1; } }
-                                CheckButton { text: @tr("Load"); small: true; primary: true; clicked => { Inventory.load-scan(i); } }
+                                CheckButton { text: @tr("Load"); small: true; primary: true; clicked => { Inventory.load-scan(i, false); } }
                             }
                         }
                     }
@@ -3172,40 +3177,44 @@ ScrollBox {
                 first: true;
                 text: @tr("Move render files into folders of their own");
                 button: @tr("Preview…");
-                enabled: Inventory.step == 2 && Inventory.counts[6] > 0;
+                enabled: Inventory.step == 2 && !Inventory.view-only && Inventory.counts[6] > 0;
                 clicked => { Inventory.prepare(1); }
             }
             ActionRow {
                 text: @tr("Separate render files from the other media files");
                 button: @tr("Preview…");
-                enabled: Inventory.step == 2 && Inventory.drive-names.length > 1;
+                enabled: Inventory.step == 2 && !Inventory.view-only && Inventory.drive-names.length > 1;
                 clicked => { Inventory.prepare(2); }
             }
             ActionRow {
                 text: @tr("Collect the media of a bin");
                 button: @tr("Choose bin…");
-                enabled: Inventory.step == 2;
+                enabled: Inventory.step == 2 && !Inventory.view-only;
                 clicked => { Inventory.choose-bin(); }
             }
             ActionRow {
                 text: @tr("Set aside render files and media not linked in the current project");
                 button: @tr("Preview…");
-                enabled: Inventory.step == 2 && (Inventory.counts[6] > 0 || Inventory.counts[2] + Inventory.counts[3] > 0);
+                enabled: Inventory.step == 2 && !Inventory.view-only && (Inventory.counts[6] > 0 || Inventory.counts[2] + Inventory.counts[3] > 0);
                 clicked => { Inventory.prepare(0); }
             }
             // Duplikate aus dem Scan (Dateien + IDs), Rebalancing liest die Laufwerke selbst (plant vom aktuellen Stand)
             ActionRow {
                 text: @tr("Set aside duplicate media files");
                 button: @tr("Find duplicates…");
-                enabled: Inventory.step == 2 && !root.work-busy;
+                enabled: Inventory.step == 2 && !Inventory.view-only && !root.work-busy;
                 clicked => { root.find-dups(); }
             }
             ActionRow {
                 text: @tr("Split MXF folders with more than {} files", Shared.limit);
                 button: @tr("Find folders…");
-                enabled: root.selected-count > 0 && !root.work-busy;
+                enabled: root.selected-count > 0 && !root.work-busy && !Inventory.view-only;
                 clicked => { root.find-full(); }
             }
+            }
+            if Inventory.view-only: Para {
+                text: @tr("Look only: the volumes of this scan are not connected, so the actions are locked.");
+                color: Theme.warning;
             }
             if Inventory.step != 2: Para {
                 text: @tr("To run every action, first scan the media files and the project.");
@@ -5329,6 +5338,8 @@ export component MediaTableWindow inherits CheckWindow {
     in property <int> sort-column;
     in property <bool> sort-up: true;
     in property <int> selected;
+    // scan loaded without its volumes: nothing is set aside
+    in property <bool> view-only;
     in property <string> selected-size;
     // längster Eintrag je Spalte in Zeichen (für den Doppelklick auf den Spaltenrand)
     in property <[int]> fit-chars: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
@@ -5527,7 +5538,7 @@ export component MediaTableWindow inherits CheckWindow {
             }
             CheckButton {
                 text: @tr("Set aside…");
-                enabled: root.selected > 0;
+                enabled: root.selected > 0 && !root.view-only;
                 clicked => { root.set-aside(); }
             }
             CheckButton {

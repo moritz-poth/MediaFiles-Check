@@ -220,12 +220,6 @@ msgstr "Analyser volumes et projets"
 msgid "scanned {}"
 msgstr "analysé {}"
 
-msgid "OK"
-msgstr "OK"
-
-msgid "Connect these first, then load again: {}"
-msgstr "Connectez d’abord ceci, puis rechargez : {}"
-
 msgid "Remove"
 msgstr "Retirer"
 
@@ -1483,3 +1477,15 @@ msgstr "Analysez d’abord ce poste sous Analyser, avec « Sommes de contrôle p
 
 msgid "Only Exchange needs them. They read every new media file completely – the first time that takes hours on big drives."
 msgstr "Seul l’Échange en a besoin. Elles lisent entièrement chaque nouveau fichier média – la première fois, cela prend des heures sur de gros disques."
+
+msgid "Not connected: {}. You can still look at the scan – actions that change the drives stay locked until they are connected and the scan is loaded again."
+msgstr "Non connectés : {}. Vous pouvez quand même consulter l’analyse – les actions qui modifient les disques restent bloquées jusqu’à ce qu’ils soient connectés et l’analyse rechargée."
+
+msgid "Look only"
+msgstr "Consulter seulement"
+
+msgid "Look only: the volumes of this scan are not connected, so the actions are locked."
+msgstr "Consultation seule : les volumes de cette analyse ne sont pas connectés, les actions sont donc bloquées."
+
+msgid "look only, its volumes are not connected."
+msgstr "consultation seule, ses volumes ne sont pas connectés."

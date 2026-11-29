@@ -220,12 +220,6 @@ msgstr "Volumes & Projekt scannen"
 msgid "scanned {}"
 msgstr "gescannt {}"
 
-msgid "OK"
-msgstr "OK"
-
-msgid "Connect these first, then load again: {}"
-msgstr "Erst anschließen, dann erneut laden: {}"
-
 msgid "Remove"
 msgstr "Entfernen"
 
@@ -1483,3 +1477,15 @@ msgstr "Scanne dieses System zuerst unter Scannen, mit eingeschalteten „Prüfs
 
 msgid "Only Exchange needs them. They read every new media file completely – the first time that takes hours on big drives."
 msgstr "Nur der Austausch braucht sie. Dafür wird jede neue Mediendatei komplett gelesen – beim ersten Mal dauert das auf großen Laufwerken Stunden."
+
+msgid "Not connected: {}. You can still look at the scan – actions that change the drives stay locked until they are connected and the scan is loaded again."
+msgstr "Nicht angeschlossen: {}. Du kannst dir den Scan trotzdem ansehen – Aktionen, die die Laufwerke verändern, bleiben gesperrt, bis sie angeschlossen sind und der Scan neu geladen ist."
+
+msgid "Look only"
+msgstr "Nur ansehen"
+
+msgid "Look only: the volumes of this scan are not connected, so the actions are locked."
+msgstr "Nur ansehen: Die Laufwerke dieses Scans sind nicht angeschlossen, deshalb sind die Aktionen gesperrt."
+
+msgid "look only, its volumes are not connected."
+msgstr "nur ansehen, seine Laufwerke sind nicht angeschlossen."
