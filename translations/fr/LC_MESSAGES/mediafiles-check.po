@@ -170,23 +170,23 @@ msgstr "Vérifier à nouveau"
 msgid "Checksums for Exchange"
 msgstr "Sommes de contrôle pour Échange"
 
-msgid "Stop checksums"
-msgstr "Arrêter les sommes de contrôle"
+msgid "Stop checksum scan"
+msgstr "Arrêter l’analyse des sommes de contrôle"
 
 msgid "checksums…"
 msgstr "sommes de contrôle…"
 
-msgid "Checksums are running…"
-msgstr "Sommes de contrôle en cours…"
+msgid "Checksum scan running…"
+msgstr "Analyse des sommes de contrôle en cours…"
 
-msgid "The checksums for Exchange are still running. Every other tab already works with the scan; only what moves files or renames folders waits until they are done."
-msgstr "Les sommes de contrôle pour Échange sont encore en cours. Tous les autres onglets travaillent déjà avec l’analyse ; seul ce qui déplace des fichiers ou renomme des dossiers attend qu’elles soient terminées."
+msgid "The scan for the checksums is still running. The tabs that do not need the checksums are ready already. Everything that changes the data waits until the scan is done."
+msgstr "L’analyse des sommes de contrôle est encore en cours. Les onglets qui n’en ont pas besoin sont déjà prêts. Tout ce qui modifie les données attend la fin de l’analyse."
 
-msgid "The scan is done; the checksums for the manifest are still being read. Exchange can start when they are done – the other tabs already work with the scan."
-msgstr "L’analyse est terminée ; les sommes de contrôle du manifeste sont encore en cours de lecture. Échange peut commencer dès qu’elles sont terminées – les autres onglets travaillent déjà avec l’analyse."
+msgid "The scan for the checksums is still running. Exchange needs them and starts as soon as the scan is done."
+msgstr "L’analyse des sommes de contrôle est encore en cours. L’Échange en a besoin et démarre dès qu’elle est terminée."
 
-msgid "The checksums for Exchange are still running in the background (progress under Scan). Until they are done, nothing that moves files or renames folders can start."
-msgstr "Les sommes de contrôle pour Échange sont encore en cours en arrière-plan (progression sous Analyser). Tant qu’elles ne sont pas terminées, rien de ce qui déplace des fichiers ou renomme des dossiers ne peut démarrer."
+msgid "The scan for the checksums is still running (progress under Scan). Everything that changes the data waits until it is done."
+msgstr "L’analyse des sommes de contrôle est encore en cours (progression sous Analyser). Tout ce qui modifie les données attend qu’elle soit terminée."
 
 msgid "Save manifest… writes what this system has (from the last scan) for the other system. Open manifest… opens the other system's manifest, or a request saved under Project links › Request."
 msgstr "Enregistrer le manifeste… écrit ce que ce système possède (d’après la dernière analyse) pour l’autre système. Ouvrir un manifeste… ouvre le manifeste de l’autre système, ou une demande enregistrée sous Liens de projet › Demander."

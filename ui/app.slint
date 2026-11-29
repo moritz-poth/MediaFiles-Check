@@ -987,7 +987,7 @@ component HashingStrip inherits VerticalLayout {
     HorizontalLayout {
         alignment: end;
         CheckButton {
-            text: Inventory.hash-cancelling ? @tr("Cancelling…") : @tr("Stop checksums");
+            text: Inventory.hash-cancelling ? @tr("Cancelling…") : @tr("Stop checksum scan");
             small: true;
             enabled: !Inventory.hash-cancelling;
             clicked => { Inventory.hash-cancelling = true; Inventory.cancel(); }
@@ -1436,10 +1436,10 @@ component ExchangePane inherits VerticalLayout {
     if Exchange.view == 1 && !Exchange.has-manifest && Inventory.hashing: VerticalLayout {
         spacing: 14px;
         PageHead {
-            title: @tr("Checksums are running…");
+            title: @tr("Checksum scan running…");
         }
         Para {
-            text: @tr("The scan is done; the checksums for the manifest are still being read. Exchange can start when they are done – the other tabs already work with the scan.");
+            text: @tr("The scan for the checksums is still running. Exchange needs them and starts as soon as the scan is done.");
         }
         HashingStrip { }
     }
@@ -2165,7 +2165,7 @@ component ScanPane inherits VerticalLayout {
             color: Theme.text;
         }
         if Inventory.step == 2 && Inventory.hashing: Para {
-            text: @tr("The checksums for Exchange are still running. Every other tab already works with the scan; only what moves files or renames folders waits until they are done.");
+            text: @tr("The scan for the checksums is still running. The tabs that do not need the checksums are ready already. Everything that changes the data waits until the scan is done.");
             color: Theme.muted;
         }
         if Inventory.step == 2 && Inventory.hashing: HashingStrip { }
@@ -3907,7 +3907,7 @@ FillScroll {
     if root.hashing && !root.hashing-note-closed && root.tab-error == "" && (root.tab == 1 || root.tab == 2 || root.tab == 5): Note {
         x: (root.width - self.width) / 2;
         y: root.height - self.height - 24px - (root.update-shown ? update-card.height + 10px : 0);
-        message: @tr("The checksums for Exchange are still running in the background (progress under Scan). Until they are done, nothing that moves files or renames folders can start.");
+        message: @tr("The scan for the checksums is still running (progress under Scan). Everything that changes the data waits until it is done.");
         kind: 1;
         window-width: root.width;
         close => { root.hashing-note-closed = true; }
